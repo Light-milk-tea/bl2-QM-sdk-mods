@@ -1,0 +1,7 @@
+# 游戏本身的包数据，用 dump_upk.py 重新生成
+*.bin
+Engine.txt
+GearboxFramework.txt
+Startup.txt
+TundraTrain_Dynamic.txt
+WillowGame.txt
