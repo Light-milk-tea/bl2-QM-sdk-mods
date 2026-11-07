@@ -1,0 +1,18 @@
+[project]
+name = "become_enemies"
+version = "0.4.8"
+authors = [{ name = "Light-milk-tea" }]
+description = """
+打死装载机会掉它的圣物。装上圣物就变成一台装载机：WASD 走路，鼠标转向，血量和护盾都是它的。
+招式全是它自己的：左键开枪或招牌攻击，右键眼部激光，G 手雷，F 大招，空格起飞或飞扑，C 蹲射，V 近战（装载机原版不会冲刺，冲刺键不做事）。变身后按 H 弹出这台装载机的招式说明（键位可在按键设置里改）。
+血打光了进入为生存而战，杀敌站起来；自爆后直接等重生站复活，复活后仍是装载机。卸下圣物才变回来，并回到第一人称。
+"""
+
+[project.dependencies]
+willow2_mod_manager = ">=3.0"
+
+[tool.sdkmod]
+name = "变成敌人"
+license = {name = "MIT", url = "https://choosealicense.com/licenses/mit/"}
+supported_games = ["BL2"]
+coop_support = "HostOnly"
