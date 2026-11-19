@@ -1,0 +1,501 @@
+== BehaviorProviderDefinition GD_LoaderBadass.Anims.Anim_LoaderBadass_Reload.BehaviorProviderDefinition_52
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.Anim_LoaderEXP_AttackLeap_Idle.BehaviorProviderDefinition_55
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.Anim_LoaderEXP_AttackLeap_Land.BehaviorProviderDefinition_54
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_Kill_2 延迟0.0
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.Anim_LoaderEXP_AttackLeap_Launch.BehaviorProviderDefinition_53
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.Anim_LoaderEXP_Explode.BehaviorProviderDefinition_37
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_171 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_170 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_172 延迟0.0
+       输出0 → Behavior_PostAkEvent_63 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_Kill_4 延迟0.1
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.Anim_LoaderEXP_SelfDestructLegs.BehaviorProviderDefinition_36
+   序列 Default
+     事件 1.00
+       输出0 → Behavior_ChangeInstanceDataSwitch_212 延迟0.0
+               [-1] Behavior_SetFlag_30 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_213 延迟0.0
+                   [-1] Behavior_SetMaterialScalarFade_7 延迟0.0
+                 [-1] Behavior_PostAkEvent_172 延迟0.0
+                 [-1] Behavior_PostAkEvent_173 延迟0.0
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.AnimMotion_HardFlinch_L.BehaviorProviderDefinition_45
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_AIHold_53 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_AIHold_52 延迟0.0
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.AnimMotion_HardFlinch_R.BehaviorProviderDefinition_42
+   序列 Default
+     事件 OnServerStop
+       输出0 → Behavior_AIHold_70 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_AIHold_71 延迟0.0
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.AnimMotion_LoaderEXP_SelfDestructLegsGone.BehaviorProviderDefinition_44
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_15 延迟0.0
+               [-1] Behavior_SetFlag_14 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_14 延迟0.0
+                   [-1] Behavior_SetMaterialScalarFade_14 延迟0.5
+                 [-1] Behavior_PostAkEvent_0 延迟0.0
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.Stance_Crawling_L.BehaviorProviderDefinition_1
+   序列 Default
+     事件 OnExitStance
+       输出0 → Behavior_SetSkelControlActive_38 延迟0.0
+               [-1] Behavior_SetSkelControlActive_36 延迟0.0
+                 [-1] Behavior_SimpleAnimStop_6 延迟0.0
+     事件 OnEnterStance
+       输出0 → Behavior_SetSkelControlActive_37 延迟0.0
+               [-1] Behavior_SetSkelControlActive_39 延迟0.0
+                 [-1] Behavior_SimpleAnimPlay_6 延迟0.0
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.Stance_Crawling_R.BehaviorProviderDefinition_1
+   序列 Default
+     事件 OnExitStance
+       输出0 → Behavior_SetSkelControlActive_6 延迟0.0
+               [-1] Behavior_SetSkelControlActive_4 延迟0.0
+                 [-1] Behavior_SimpleAnimStop_0 延迟0.0
+     事件 OnEnterStance
+       输出0 → Behavior_SetSkelControlActive_5 延迟0.0
+               [-1] Behavior_SetSkelControlActive_7 延迟0.0
+                 [-1] Behavior_SimpleAnimPlay_0 延迟0.0
+== BehaviorProviderDefinition GD_LoaderEXP.Anims.Stance_Suicide_Sprint.BehaviorProviderDefinition_0
+== BehaviorProviderDefinition GD_LoaderHOT.Anims.Anim_HotLoader_Flamethrower.BehaviorProviderDefinition_58
+   序列 Default
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_206 延迟0.0
+               [-1] Behavior_SetLookAtSpeed_30 延迟0.0
+                 [-1] Behavior_SetLookAtSpeed_31 延迟0.0
+                   [-1] Behavior_StopMeleeAttack_101 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_SetLookAtSpeed_28 延迟0.0
+               [-1] Behavior_SetLookAtSpeed_29 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_205 延迟0.0
+                   [-1] Behavior_MeleeAttack_101 延迟0.0
+== BehaviorProviderDefinition GD_LoaderJET.Anims.Anim_JETLoader_BackPod_Loop.BehaviorProviderDefinition_59
+   序列 Default
+     事件 Rocket Barrage
+       输出0 → Behavior_AIThrowProjectileAtTarget_54 延迟0.0
+               [-1] Behavior_AIThrowProjectileAtTarget_53 延迟0.2
+               [-1] Behavior_PostAkEvent_277 延迟0.2
+               [-1] Behavior_SpawnParticleSystem_205 延迟0.2
+       输出0 → Behavior_PostAkEvent_278 延迟0.0
+       输出0 → Behavior_SpawnParticleSystem_206 延迟0.0
+== BehaviorProviderDefinition GD_LoaderJET.Anims.Anim_JETLoader_BackPod_Start.BehaviorProviderDefinition_57
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_252 延迟0.0
+               [-1] Behavior_PostAkEvent_180 延迟0.0
+== BehaviorProviderDefinition GD_LoaderJET.Anims.Anim_JETLoader_BackPod_Stop.BehaviorProviderDefinition_58
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_253 延迟0.0
+== BehaviorProviderDefinition GD_LoaderJET.Anims.Anim_LoaderJET_Land.BehaviorProviderDefinition_37
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_PostAkEvent_15 延迟0.0
+== BehaviorProviderDefinition GD_LoaderJET.Anims.Anim_LoaderJET_TakeOff.BehaviorProviderDefinition_37
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_PostAkEvent_13 延迟0.0
+== BehaviorProviderDefinition GD_LoaderRPG.Anims.Anim_RPGLoader_BackPod_Loop.BehaviorProviderDefinition_59
+   序列 Default
+     事件 0.25
+       输出0 → Behavior_AIThrowProjectileAtTarget_246 延迟0.0
+               [-1] Behavior_PostAkEvent_558 延迟0.0
+       输出0 → Behavior_SpawnParticleSystem_48 延迟0.0
+     事件 0.00
+       输出0 → Behavior_AIThrowProjectileAtTarget_247 延迟0.0
+               [-1] Behavior_PostAkEvent_559 延迟0.0
+       输出0 → Behavior_SpawnParticleSystem_47 延迟0.0
+     事件 0.50
+       输出0 → Behavior_AIThrowProjectileAtTarget_247 延迟0.0
+               [-1] Behavior_PostAkEvent_559 延迟0.0
+       输出0 → Behavior_SpawnParticleSystem_47 延迟0.0
+     事件 0.90
+       输出0 → Behavior_AIThrowProjectileAtTarget_246 延迟0.0
+               [-1] Behavior_PostAkEvent_558 延迟0.0
+       输出0 → Behavior_SpawnParticleSystem_48 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderHot_Grenade.BehaviorProviderDefinition_35
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_626 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_622 延迟0.0
+     事件 0.27
+       输出0 → Behavior_ChangeInstanceDataSwitch_624 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_620 延迟0.0
+               [-1] Behavior_Conditional_55 延迟0.0
+                 [1] Behavior_ChangeInstanceDataSwitch_625 延迟0.0
+                 [2] Behavior_ChangeInstanceDataSwitch_623 延迟0.0
+                 [3] Behavior_ChangeInstanceDataSwitch_621 延迟0.0
+     事件 Throw Grenade
+       输出0 → Behavior_ChangeInstanceDataSwitch_627 延迟0.0
+       输出0 → Behavior_AIThrowProjectileAtTarget_100 延迟0.0
+               [-1] Behavior_CustomEvent_19 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderHot_Torso_Grenade.BehaviorProviderDefinition_68
+   序列 Default
+     事件 0.50
+       输出0 → Behavior_ChangeInstanceDataSwitch_361 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_356 延迟0.0
+               [-1] Behavior_Conditional_44 延迟0.0
+                 [1] Behavior_ChangeInstanceDataSwitch_354 延迟0.0
+                 [2] Behavior_ChangeInstanceDataSwitch_355 延迟0.0
+                 [3] Behavior_ChangeInstanceDataSwitch_359 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_358 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_357 延迟0.0
+     事件 Throw Grenade
+       输出0 → Behavior_ChangeInstanceDataSwitch_360 延迟0.0
+       输出0 → Behavior_AIThrowProjectileAtTarget_58 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderION_Loop.BehaviorProviderDefinition_59
+   序列 Default
+     事件 OnServerStart
+     事件 OnServerStop
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderION_Start.BehaviorProviderDefinition_57
+   序列 Default
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_402 延迟0.0
+               [-1] Behavior_ChangeRemoteBehaviorSequenceState_67 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_399 延迟0.0
+                   [-1] Behavior_ChangeInstanceDataSwitch_401 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_398 延迟0.0
+               [-1] Behavior_LeaderCommand_46 延迟0.0
+               [-1] Behavior_PostAkEvent_152 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderION_Stop.BehaviorProviderDefinition_58
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_LeaderCommand_51 延迟0.0
+       输出0 → Behavior_PostAkEvent_157 延迟0.0
+       输出0 → Behavior_ChangeRemoteBehaviorSequenceState_71 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderJet_Grenade.BehaviorProviderDefinition_35
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_767 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_762 延迟0.0
+     事件 Throw Grenade
+       输出0 → Behavior_AIThrowProjectileAtTarget_158 延迟0.0
+               [-1] Behavior_CustomEvent_26 延迟0.0
+       输出0 → Behavior_ChangeInstanceDataSwitch_764 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_760 延迟0.0
+               [-1] Behavior_Conditional_78 延迟0.0
+                 [1] Behavior_ChangeInstanceDataSwitch_766 延迟0.0
+                 [2] Behavior_ChangeInstanceDataSwitch_765 延迟0.0
+                 [3] Behavior_ChangeInstanceDataSwitch_761 延迟0.0
+     事件 0.27
+       输出0 → Behavior_ChangeInstanceDataSwitch_763 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderLWT_DeathBox.BehaviorProviderDefinition_0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_ArmShot.BehaviorProviderDefinition_25
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_79 延迟0.0
+               [-1] Behavior_PostAkEvent_75 延迟0.0
+     事件 1.50
+       输出0 → Behavior_ChangeInstanceDataSwitch_80 延迟0.0
+               [-1] Behavior_AIThrowProjectileAtTarget_30 延迟0.0
+                 [-1] Behavior_PostAkEvent_73 延迟0.0
+     事件 0.50
+       输出0 → Behavior_ChangeInstanceDataSwitch_77 延迟0.0
+               [-1] Behavior_AIThrowProjectileAtTarget_29 延迟0.0
+                 [-1] Behavior_PostAkEvent_76 延迟0.0
+     事件 1.00
+       输出0 → Behavior_ChangeInstanceDataSwitch_78 延迟0.0
+               [-1] Behavior_PostAkEvent_74 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_CriticalArm_L.BehaviorProviderDefinition_61
+   序列 Default
+     事件 OnServerStop
+       输出0 → Behavior_AIHold_74 延迟0.0
+               [-1] Behavior_AIHold_72 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_AIHold_75 延迟0.0
+               [-1] Behavior_AIHold_73 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_CriticalArm_R.BehaviorProviderDefinition_60
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_AIHold_35 延迟0.0
+               [-1] Behavior_AIHold_36 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_AIHold_34 延迟0.0
+               [-1] Behavior_AIHold_37 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Death1.BehaviorProviderDefinition_0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Death2.BehaviorProviderDefinition_0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Death3.BehaviorProviderDefinition_0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Death4.BehaviorProviderDefinition_0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_DeathCorrosive.BehaviorProviderDefinition_37
+   序列 Default
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_DeathFire.BehaviorProviderDefinition_37
+   序列 Default
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_DeathLegs1.BehaviorProviderDefinition_0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_DeathLegs2.BehaviorProviderDefinition_0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_DeathShock.BehaviorProviderDefinition_37
+   序列 Default
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_EyeBlast.BehaviorProviderDefinition_32
+   序列 Default
+     事件 1.27
+       输出0 → Behavior_AIThrowProjectileAtTarget_3 延迟0.0
+               [-1] Behavior_PostAkEvent_65 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_174 延迟0.0
+               [-1] Behavior_PostAkEvent_64 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_173 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_EyeBlastCrouched.BehaviorProviderDefinition_32
+   序列 Default
+     事件 0.50
+       输出0 → Behavior_ChangeInstanceDataSwitch_3453 延迟0.0
+               [-1] Behavior_AIThrowProjectileAtTarget_371 延迟0.0
+                 [-1] Behavior_PostAkEvent_353 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_3452 延迟0.0
+               [-1] Behavior_PostAkEvent_352 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_EyeLaser_Loop.BehaviorProviderDefinition_32
+   序列 Default
+     事件 OnStop
+       输出0 → Behavior_SetLookAtSpeed_1 延迟0.0
+     事件 OnStart
+       输出0 → Behavior_SetLookAtSpeed_0 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_FireBeam_0 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_DestroyBeams_0 延迟0.0
+       输出0 → Behavior_ChangeInstanceDataSwitch_0 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_EyeLaser_Start.BehaviorProviderDefinition_33
+   序列 Default
+     事件 OnStart
+       输出0 → Behavior_SetSkelControlActive_39 延迟0.0
+               [-1] Behavior_PostAkEvent_35 延迟0.0
+     事件 OnStop
+       输出0 → Behavior_SetSkelControlActive_38 延迟0.0
+     事件 0.96
+       输出0 → Behavior_ChangeInstanceDataSwitch_32 延迟0.0
+               [-1] Behavior_SpawnParticleSystem_31 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_EyeLaser_Stop.BehaviorProviderDefinition_34
+   序列 Default
+     事件 OnStop
+       输出0 → Behavior_SetSkelControlActive_21 延迟0.0
+     事件 OnStart
+       输出0 → Behavior_SetSkelControlActive_20 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_EyeReaction.BehaviorProviderDefinition_41
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_EyeSweep1_Loop.BehaviorProviderDefinition_32
+   序列 Default
+     事件 OnStop
+       输出0 → Behavior_SetSkelControlActive_1 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_FireBeam_1 延迟0.0
+     事件 OnStart
+       输出0 → Behavior_SetSkelControlActive_0 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_DestroyBeams_1 延迟0.0
+       输出0 → Behavior_ChangeInstanceDataSwitch_1 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_EyeSweep2_Loop.BehaviorProviderDefinition_32
+   序列 Default
+     事件 OnStart
+       输出0 → Behavior_SetSkelControlActive_2 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_DestroyBeams_3 延迟0.0
+       输出0 → Behavior_ChangeInstanceDataSwitch_2 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_FireBeam_3 延迟0.0
+     事件 OnStop
+       输出0 → Behavior_SetSkelControlActive_3 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Firing.BehaviorProviderDefinition_51
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Grenade.BehaviorProviderDefinition_35
+   序列 Default
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_234 延迟0.0
+               [-1] Behavior_Conditional_29 延迟0.0
+                 [1] Behavior_ChangeInstanceDataSwitch_240 延迟0.0
+                 [2] Behavior_ChangeInstanceDataSwitch_238 延迟0.0
+                 [3] Behavior_ChangeInstanceDataSwitch_235 延迟0.0
+     事件 Throw Grenade
+       输出0 → Behavior_AIThrowProjectileAtTarget_37 延迟0.0
+               [-1] Behavior_CustomEvent_8 延迟0.0
+       输出0 → Behavior_ChangeInstanceDataSwitch_239 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_241 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_237 延迟0.0
+     事件 0.27
+       输出0 → Behavior_ChangeInstanceDataSwitch_236 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Knockback.BehaviorProviderDefinition_50
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_KnockbackLand.BehaviorProviderDefinition_4
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Melee_L.BehaviorProviderDefinition_25
+   序列 Default
+     事件 0.44
+       输出0 → Behavior_MeleeAttack_0 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Melee_R.BehaviorProviderDefinition_26
+   序列 Default
+     事件 0.44
+       输出0 → Behavior_MeleeAttack_17 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_MeleeAxe_L.BehaviorProviderDefinition_25
+   序列 Default
+     事件 0.44
+       输出0 → Behavior_MeleeAttack_12 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Reload.BehaviorProviderDefinition_52
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Torso_Firing.BehaviorProviderDefinition_62
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Torso_Grenade.BehaviorProviderDefinition_68
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_134 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_133 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_132 延迟0.0
+               [-1] Behavior_Conditional_16 延迟0.0
+                 [1] Behavior_ChangeInstanceDataSwitch_130 延迟0.0
+                 [2] Behavior_ChangeInstanceDataSwitch_131 延迟0.0
+                 [3] Behavior_ChangeInstanceDataSwitch_135 延迟0.0
+     事件 0.50
+       输出0 → Behavior_ChangeInstanceDataSwitch_137 延迟0.0
+     事件 Throw Grenade
+       输出0 → Behavior_AIThrowProjectileAtTarget_24 延迟0.0
+       输出0 → Behavior_ChangeInstanceDataSwitch_136 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Torso_Melee_L.BehaviorProviderDefinition_27
+   序列 Default
+     事件 0.19
+       输出0 → Behavior_MeleeAttack_0 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Torso_Melee_R.BehaviorProviderDefinition_28
+   序列 Default
+     事件 0.26
+       输出0 → Behavior_MeleeAttack_9 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Anim_LoaderShared_Torso_Reload.BehaviorProviderDefinition_63
+== BehaviorProviderDefinition GD_Loadershared.Anims.AnimMotion_Box_to_Loader.BehaviorProviderDefinition_44
+== BehaviorProviderDefinition GD_Loadershared.Anims.AnimMotion_GrabLoot.BehaviorProviderDefinition_44
+   序列 Default
+     事件 1.40
+       输出0 → Behavior_SpawnParticleSystem_214 延迟0.0
+               [-1] Behavior_PostAkEvent_287 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_446 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_SimpleAnimPlay_8 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.AnimMotion_LoaderShared_GetupCrawl.BehaviorProviderDefinition_44
+== BehaviorProviderDefinition GD_Loadershared.Anims.AnimMotion_LoaderShared_LegGone_L.BehaviorProviderDefinition_44
+== BehaviorProviderDefinition GD_Loadershared.Anims.AnimMotion_LoaderShared_LegGone_R.BehaviorProviderDefinition_43
+== BehaviorProviderDefinition GD_Loadershared.Anims.AnimMotion_LoaderShared_Stomp1.BehaviorProviderDefinition_44
+   序列 Default
+     事件 0.63
+       输出0 → Behavior_MeleeAttack_28 延迟0.0
+               [-1] Behavior_SpawnParticleSystem_28 延迟0.0
+                 [-1] Behavior_PostAkEvent_229 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.AnimMotion_LoaderShared_Stomp2.BehaviorProviderDefinition_44
+   序列 Default
+     事件 0.63
+       输出0 → Behavior_MeleeAttack_23 延迟0.0
+               [-1] Behavior_SpawnParticleSystem_23 延迟0.0
+                 [-1] Behavior_PostAkEvent_226 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.AnimMotion_PullLoot.BehaviorProviderDefinition_44
+   序列 Default
+     事件 OnServerStop
+       输出0 → Behavior_SimpleAnimPlay_51 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_76 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.PhaseLockAnim_LoaderShared_Lift.BehaviorProviderDefinition_48
+== BehaviorProviderDefinition GD_Loadershared.Anims.PhaseLockAnim_LoaderShared_LiftDrop.BehaviorProviderDefinition_46
+== BehaviorProviderDefinition GD_Loadershared.Anims.PhaseLockAnim_LoaderShared_LiftLand.BehaviorProviderDefinition_47
+== BehaviorProviderDefinition GD_Loadershared.Anims.PhaseLockAnim_LoaderShared_LiftLoop.BehaviorProviderDefinition_49
+== BehaviorProviderDefinition GD_Loadershared.Anims.PhysicsJump_Loader_Leap.BehaviorProviderDefinition_0
+   序列 Default
+     事件 OnStartIdle
+       输出0 → Behavior_ChangeInstanceDataSwitch_40 延迟0.0
+     事件 OnStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_41 延迟0.0
+     事件 OnStartLand
+       输出0 → Behavior_ChangeInstanceDataSwitch_41 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.PhysicsJump_Loader_Transform.BehaviorProviderDefinition_39
+== BehaviorProviderDefinition GD_Loadershared.Anims.Stance_Crawling_L.BehaviorProviderDefinition_1
+   序列 Default
+     事件 OnExitStance
+       输出0 → Behavior_SetSkelControlActive_29 延迟0.0
+               [-1] Behavior_SetSkelControlActive_31 延迟0.0
+                 [-1] Behavior_SimpleAnimStop_4 延迟0.0
+     事件 OnEnterStance
+       输出0 → Behavior_SetSkelControlActive_30 延迟0.0
+               [-1] Behavior_SetSkelControlActive_28 延迟0.0
+                 [-1] Behavior_SimpleAnimPlay_4 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Stance_Crawling_R.BehaviorProviderDefinition_1
+   序列 Default
+     事件 OnExitStance
+       输出0 → Behavior_SetSkelControlActive_17 延迟0.0
+               [-1] Behavior_SetSkelControlActive_19 延迟0.0
+                 [-1] Behavior_SimpleAnimStop_2 延迟0.0
+     事件 OnEnterStance
+       输出0 → Behavior_SetSkelControlActive_18 延迟0.0
+               [-1] Behavior_SetSkelControlActive_16 延迟0.0
+                 [-1] Behavior_SimpleAnimPlay_2 延迟0.0
+== BehaviorProviderDefinition GD_Loadershared.Anims.Stance_Flying.BehaviorProviderDefinition_1
+   序列 Default
+     事件 OnEnterStance
+       输出0 → Behavior_SetSkelControlActive_15 延迟0.0
+               [-1] Behavior_SetSkelControlActive_16 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_34 延迟0.0
+     事件 OnExitStance
+       输出0 → Behavior_SetSkelControlActive_14 延迟0.0
+               [-1] Behavior_SetSkelControlActive_17 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_33 延迟0.0
+== BehaviorProviderDefinition GD_LoaderSuperBadass.Anims.Anim_LoaderSuperBadass_ArmGun_Loop.BehaviorProviderDefinition_32
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_Conditional_40 延迟0.0
+               [1] Behavior_AIThrowProjectileAtTarget_43 延迟0.0
+                 [-1] Behavior_SpawnParticleSystem_45 延迟0.0
+                   [-1] Behavior_ChangeInstanceDataSwitch_185 延迟0.0
+                 [-1] Behavior_AIThrowProjectileAtTarget_41 延迟0.2
+                   [-1] Behavior_AIThrowProjectileAtTarget_42 延迟0.2
+       输出0 → Behavior_Conditional_41 延迟0.0
+               [1] Behavior_AIThrowProjectileAtTarget_45 延迟0.4
+                 [-1] Behavior_SpawnParticleSystem_46 延迟0.0
+                   [-1] Behavior_ChangeInstanceDataSwitch_183 延迟0.0
+                 [-1] Behavior_AIThrowProjectileAtTarget_44 延迟0.2
+                   [-1] Behavior_AIThrowProjectileAtTarget_40 延迟0.2
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_184 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_186 延迟0.0
+== BehaviorProviderDefinition GD_LoaderSuperBadass.Anims.Anim_LoaderSuperBadass_ArmGun_Start.BehaviorProviderDefinition_33
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_102 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_101 延迟0.0
+                 [-1] Behavior_PostAkEvent_535 延迟0.0
+       输出0 → Behavior_ChangeInstanceDataSwitch_103 延迟0.0
+== BehaviorProviderDefinition GD_LoaderSuperBadass.Anims.Anim_LoaderSuperBadass_ArmGun_Stop.BehaviorProviderDefinition_34
+   序列 Default
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_99 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_98 延迟0.0
+       输出0 → Behavior_ChangeInstanceDataSwitch_100 延迟0.0
+== BehaviorProviderDefinition GD_LoaderSuperBadass.Anims.Anim_LoaderSuperBadass_EyeBlast.BehaviorProviderDefinition_32
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_ChangeInstanceDataSwitch_34 延迟0.0
+               [-1] Behavior_PostAkEvent_152 延迟0.0
+     事件 1.27
+       输出0 → Behavior_AIThrowProjectileAtTarget_8 延迟0.0
+               [-1] Behavior_PostAkEvent_151 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_35 延迟0.0
+== BehaviorProviderDefinition GD_LoaderWAR.Anims.Anim_LoaderWAR_ArmGun_Loop.BehaviorProviderDefinition_32
+   序列 Default
+     事件 0.40
+       输出0 → Behavior_Conditional_16 延迟0.0
+               [1] Behavior_AIThrowProjectileAtTarget_14 延迟0.0
+                 [-1] Behavior_SpawnParticleSystem_15 延迟0.0
+                   [-1] Behavior_ChangeInstanceDataSwitch_29 延迟0.0
+     事件 OnServerStop
+       输出0 → Behavior_ChangeInstanceDataSwitch_26 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_27 延迟0.0
+     事件 OnServerStart
+       输出0 → Behavior_Conditional_17 延迟0.0
+               [1] Behavior_AIThrowProjectileAtTarget_15 延迟0.0
+                 [-1] Behavior_SpawnParticleSystem_14 延迟0.0
+                   [-1] Behavior_ChangeInstanceDataSwitch_28 延迟0.0
+== BehaviorProviderDefinition GD_LoaderWAR.Anims.Anim_LoaderWAR_ArmGun_Start.BehaviorProviderDefinition_33
+   序列 Default
+     事件 OnServerStart
+       输出0 → Behavior_PostAkEvent_216 延迟0.0
+== BehaviorProviderDefinition GD_LoaderWAR.Anims.Anim_LoaderWAR_ArmGun_Stop.BehaviorProviderDefinition_34

@@ -1,0 +1,332 @@
+== Action_AnimAttack GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_AnimAttack_68
+   VisionAngle = 45.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_L
+   Limits = ['GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_AnimAttack_68.AttackLocation_Range_1', 'GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_AnimAttack_68.AttackLocation_LineOfSight_1', 'GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_AnimAttack_68.AttackLocation_Height_43']
+   BehaviorName = AISeqOp_Action_132
+== Action_AnimAttack GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_AnimAttack_69
+   VisionAngle = 45.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_R
+   Limits = ['GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_AnimAttack_69.AttackLocation_Range_0', 'GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_AnimAttack_69.AttackLocation_LineOfSight_0', 'GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_AnimAttack_69.AttackLocation_Height_42']
+   BehaviorName = AISeqOp_Action_128
+== Action_AnimAttack GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_AnimAttack_70
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_EyeBlast
+   Limits = ['GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_AnimAttack_70.AttackLocation_LineOfSight_2']
+   BehaviorName = AISeqOp_Action_8
+== Action_AnimAttack GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_AnimAttack_74
+   VisionAngle = 180.0
+   AttackAnim = GD_LoaderEXP.Anims.Anim_LoaderEXP_Explode
+   Limits = ['GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_AnimAttack_74.AttackLocation_Range_23', 'GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_AnimAttack_74.AttackLocation_LineOfSight_23', 'GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_AnimAttack_74.AttackLocation_Height_0']
+   BehaviorName = AISeqOp_Action_3
+== Action_AnimAttack GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_AnimAttack_75
+   VisionAngle = 180.0
+   AttackAnim = GD_LoaderEXP.Anims.Anim_LoaderEXP_Explode
+   Limits = ['GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_AnimAttack_75.AttackLocation_Range_24', 'GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_AnimAttack_75.AttackLocation_LineOfSight_24']
+   BehaviorName = AISeqOp_Action_7
+== Action_AnimAttack GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_AnimAttack_76
+   Limits = ['GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_AnimAttack_76.AttackLocation_Range_25', 'GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_AnimAttack_76.AttackLocation_LineOfSight_25']
+   BehaviorName = AISeqOp_Action_23
+== Action_AnimAttack GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_10
+   VisionAngle = 10.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Torso_Melee_R
+   Limits = ['GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_10.AttackLocation_Range_9', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_10.AttackLocation_LineOfSight_9', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_10.AttackLocation_Height_48']
+   BehaviorName = AISeqOp_Action_20
+== Action_AnimAttack GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_11
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Torso_Grenade
+   Limits = ['GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_11.AttackLocation_Range_4', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_11.AttackLocation_LineOfSight_4']
+   BehaviorName = AISeqOp_Action_23
+== Action_AnimAttack GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_12
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Grenade
+   Limits = ['GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_12.AttackLocation_Range_1', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_12.AttackLocation_LineOfSight_1']
+   BehaviorName = AISeqOp_Action_5
+== Action_AnimAttack GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_13
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_EyeBlast
+   Limits = ['GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_13.AttackLocation_Range_2', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_13.AttackLocation_LineOfSight_2']
+   BehaviorName = AISeqOp_Action_8
+== Action_AnimAttack GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_7
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_L
+   Limits = ['GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_7.AttackLocation_Range_3', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_7.AttackLocation_LineOfSight_3', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_7.AttackLocation_Height_46']
+   BehaviorName = AISeqOp_Action_4
+== Action_AnimAttack GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_8
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_R
+   Limits = ['GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_8.AttackLocation_Range_5', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_8.AttackLocation_LineOfSight_5', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_8.AttackLocation_Height_47']
+   BehaviorName = AISeqOp_Action_18
+== Action_AnimAttack GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_9
+   VisionAngle = 10.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Torso_Melee_L
+   Limits = ['GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_9.AttackLocation_Range_7', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_9.AttackLocation_LineOfSight_7', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_AnimAttack_9.AttackLocation_Height_49']
+   BehaviorName = AISeqOp_Action_19
+== Action_AnimAttack GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_160
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_L
+   Limits = ['GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_160.AttackLocation_Range_77', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_160.AttackLocation_LineOfSight_77', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_160.AttackLocation_Height_50']
+   BehaviorName = AISeqOp_Action_4
+== Action_AnimAttack GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_161
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_R
+   Limits = ['GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_161.AttackLocation_Range_78', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_161.AttackLocation_LineOfSight_78', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_161.AttackLocation_Height_51']
+   BehaviorName = AISeqOp_Action_18
+== Action_AnimAttack GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_162
+   VisionAngle = 10.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Torso_Melee_L
+   Limits = ['GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_162.AttackLocation_Range_79', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_162.AttackLocation_LineOfSight_79', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_162.AttackLocation_Height_52']
+   BehaviorName = AISeqOp_Action_19
+== Action_AnimAttack GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_163
+   VisionAngle = 10.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Torso_Melee_R
+   Limits = ['GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_163.AttackLocation_Range_80', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_163.AttackLocation_LineOfSight_80', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_163.AttackLocation_Height_54']
+   BehaviorName = AISeqOp_Action_20
+== Action_AnimAttack GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_164
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderHot_Torso_Grenade
+   Limits = ['GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_164.AttackLocation_Range_4', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_164.AttackLocation_LineOfSight_4']
+   BehaviorName = AISeqOp_Action_23
+== Action_AnimAttack GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_165
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderHot_Grenade
+   Limits = ['GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_165.AttackLocation_Range_1', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_165.AttackLocation_LineOfSight_1']
+   BehaviorName = AISeqOp_Action_5
+== Action_AnimAttack GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_166
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_MeleeAxe_L
+   bBurrowAttack = False
+   bShootTarget = False
+   Limits = ['GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_166.RangeLimit', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_166.LOSLimit', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_166.AttackLocation_Height_53']
+   BehaviorName = AISeqOp_Action_2
+== Action_AnimAttack GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_167
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_EyeBlast
+   Limits = ['GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_167.AttackLocation_Range_2', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AnimAttack_167.AttackLocation_LineOfSight_2']
+   BehaviorName = AISeqOp_Action_8
+== Action_AnimAttack GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_147
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_L
+   Limits = ['GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_147.AttackLocation_Range_3', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_147.AttackLocation_LineOfSight_3', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_147.AttackLocation_Height_58']
+   BehaviorName = AISeqOp_Action_4
+== Action_AnimAttack GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_148
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_R
+   Limits = ['GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_148.AttackLocation_Range_5', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_148.AttackLocation_LineOfSight_5', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_148.AttackLocation_Height_56']
+   BehaviorName = AISeqOp_Action_18
+== Action_AnimAttack GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_149
+   VisionAngle = 10.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Torso_Melee_L
+   Limits = ['GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_149.AttackLocation_Range_7', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_149.AttackLocation_LineOfSight_7', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_149.AttackLocation_Height_57']
+   BehaviorName = AISeqOp_Action_19
+== Action_AnimAttack GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_150
+   VisionAngle = 10.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Torso_Melee_R
+   Limits = ['GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_150.AttackLocation_Range_9', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_150.AttackLocation_LineOfSight_9', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_150.AttackLocation_Height_55']
+   BehaviorName = AISeqOp_Action_20
+== Action_AnimAttack GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_151
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_EyeBlastCrouched
+   Limits = ['GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_151.AttackLocation_LineOfSight_2']
+   BehaviorName = AISeqOp_Action_1
+== Action_AnimAttack GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_152
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_ArmShot
+   Limits = ['GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_152.AttackLocation_Range_2', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_152.AttackLocation_LineOfSight_2', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_152.AttackLocation_Move_88']
+   BehaviorName = AISeqOp_Action_9
+== Action_AnimAttack GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_153
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_EyeBlastCrouched
+   Limits = ['GD_LoaderION.Character.AIDef_LoaderION.Action_AnimAttack_153.LOSLimit']
+   BehaviorName = AISeqOp_Action_5
+== Action_AnimAttack GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_165
+   VisionAngle = 35.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_L
+   Limits = ['GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_165.AttackLocation_Range_2', 'GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_165.AttackLocation_LineOfSight_2', 'GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_165.AttackLocation_Height_59']
+   BehaviorName = AISeqOp_Action_7
+== Action_AnimAttack GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_166
+   VisionAngle = 35.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_R
+   Limits = ['GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_166.AttackLocation_Range_0', 'GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_166.AttackLocation_LineOfSight_0', 'GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_166.AttackLocation_Height_60']
+   BehaviorName = AISeqOp_Action_18
+== Action_AnimAttack GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_167
+   AimType = AimType_FollowTarget
+   VisionAngle = 35.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderJet_Grenade
+   Limits = ['GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_167.AttackLocation_LineOfSight_1']
+   BehaviorName = AISeqOp_Action_23
+== Action_AnimAttack GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_168
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_EyeBlast
+   Limits = ['GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_168.AttackLocation_Range_2', 'GD_LoaderJET.Character.AIDef_LoaderJET.Action_AnimAttack_168.AttackLocation_LineOfSight_2']
+   BehaviorName = AISeqOp_Action_8
+== Action_AnimAttack GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_154
+   VisionAngle = 45.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_L
+   Limits = ['GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_154.AttackLocation_Range_56', 'GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_154.AttackLocation_LineOfSight_56', 'GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_154.AttackLocation_Height_1']
+   BehaviorName = AISeqOp_Action_94
+== Action_AnimAttack GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_155
+   VisionAngle = 45.0
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_Melee_R
+   Limits = ['GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_155.AttackLocation_Range_54', 'GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_155.AttackLocation_LineOfSight_54', 'GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_155.AttackLocation_Height_0']
+   BehaviorName = AISeqOp_Action_105
+== Action_AnimAttack GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_156
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_EyeBlast
+   Limits = ['GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_156.AttackLocation_Range_55', 'GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_AnimAttack_156.AttackLocation_LineOfSight_55']
+   BehaviorName = AISeqOp_Action_1
+== Action_AnimAttack GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_AnimAttack_0
+   VisionAngle = 180.0
+   AttackAnim = GD_Loadershared.Anims.AnimRandom_LoaderShared_Stomp
+   Limits = ['GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_AnimAttack_0.AttackLocation_Range_91', 'GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_AnimAttack_0.AttackLocation_LineOfSight_91']
+   BehaviorName = AISeqOp_Action_4
+== Action_AnimAttack GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_AnimAttack_1
+   AimType = AimType_FollowTarget
+   AttackAnim = GD_Loadershared.Anims.Anim_LoaderShared_EyeBlast
+   Limits = ['GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_AnimAttack_1.AttackLocation_Range_90', 'GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_AnimAttack_1.AttackLocation_LineOfSight_90']
+   BehaviorName = AISeqOp_Action_8
+== Action_AttackLoop GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AttackLoop_20
+   LoopCount = {MinVal=99999.0, MaxVal=99999.0}
+   LoopSMD = GD_LoaderHOT.Anims.Anim_HotLoader_Flamethrower
+   LoopCondition = GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AttackLoop_20.AttributeExpressionEvaluator_46
+   bMigrated = True
+   AimType = AimType_FollowTarget
+   Limits = ['GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AttackLoop_20.AttackLocation_Range_82', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AttackLoop_20.AttackLocation_LineOfSight_82', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_AttackLoop_20.AttackLocation_Height_6']
+   BehaviorName = AISeqOp_Action_6
+== Action_AttackLoop GD_LoaderION.Character.AIDef_LoaderION.Action_AttackLoop_9
+   LoopCount = {MinVal=20.0, MaxVal=20.0}
+   StartSMD = GD_Loadershared.Anims.Anim_LoaderION_Start
+   StopSMD = GD_Loadershared.Anims.Anim_LoaderION_Stop
+   LoopSMD = GD_Loadershared.Anims.Anim_LoaderION_Loop
+   bMigrated = True
+   VisionAngle = 180.0
+   Limits = ['GD_LoaderION.Character.AIDef_LoaderION.Action_AttackLoop_9.RangeLimit', 'GD_LoaderION.Character.AIDef_LoaderION.Action_AttackLoop_9.LOSLimit']
+   BehaviorName = AISeqOp_Action_0
+== Action_AttackLoop GD_LoaderJET.Character.AIDef_LoaderJET.Action_AttackLoop_25
+   LoopCount = {MinVal=3.0, MaxVal=3.0}
+   StartSMD = GD_LoaderJET.Anims.Anim_JETLoader_BackPod_Start
+   StopSMD = GD_LoaderJET.Anims.Anim_JETLoader_BackPod_Stop
+   LoopSMD = GD_LoaderJET.Anims.Anim_JETLoader_BackPod_Loop
+   bMigrated = True
+   bAlwaysFaceTarget = True
+   Range = {MinVal=1100.0, MaxVal=4000.0}
+   RangeType = Range_Zone
+   ZoneSearch = {TargetRange={MinVal=1100.0, MaxVal=4000.0}}
+   AimType = AimType_FollowTarget
+   Limits = ['GD_LoaderJET.Character.AIDef_LoaderJET.Action_AttackLoop_25.RangeLimit', 'GD_LoaderJET.Character.AIDef_LoaderJET.Action_AttackLoop_25.LOSLimit']
+   BehaviorName = AISeqOp_Action_3
+== Action_AttackLoop GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_AttackLoop_0
+   LoopCount = {MinVal=15.0, MaxVal=15.0}
+   StartSMD = GD_LoaderWAR.Anims.Anim_LoaderWAR_ArmGun_Start
+   StopSMD = GD_LoaderWAR.Anims.Anim_LoaderWAR_ArmGun_Stop
+   LoopSMD = GD_LoaderWAR.Anims.Anim_LoaderWAR_ArmGun_Loop
+   bMigrated = True
+   bAlwaysFaceTarget = True
+   Range = {MinVal=0.0, MaxVal=0.0}
+   RangeType = Range_Zone
+   ZoneSearch = {ZoneMoveDist=2048.0, ZoneTimeLimit={MinVal=25.0, MaxVal=50.0}, TargetRange={MinVal=1024.0, MaxVal=4096.0}}
+   AimType = AimType_FollowTarget
+   Limits = ['GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_AttackLoop_0.RangeLimit', 'GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_AttackLoop_0.LOSLimit', 'GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_AttackLoop_0.AttackLocation_Move_0']
+   BehaviorName = AISeqOp_Action_6
+== Action_ChargeTarget GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_ChargeTarget_18
+   MissDistance = 500.0
+   StrikeDistance = 300.0
+   ChargeStart = GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_ChargeTarget_18.SpecialMove_Motion_1
+   ChargeStop = GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_ChargeTarget_18.SpecialMove_Motion_3
+   ChargeStrike = GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_ChargeTarget_18.SpecialMove_Motion_2
+   ChargeHitWall = GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_ChargeTarget_18.SpecialMove_Motion_0
+   bMigrated = True
+   bInterpToAimDirection = True
+   bAlwaysFaceTarget = True
+   VerticalDistMax = 128.0
+   Range = {MinVal=900.0}
+   AimType = AimType_AlignToTarget
+   Limits = ['GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_ChargeTarget_18.RangeLimit', 'GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_ChargeTarget_18.LOSLimit', 'GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_ChargeTarget_18.DirectLimit']
+   BehaviorName = AISeqOp_Action_0
+== Action_GenericAttack GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_GenericAttack_24
+   Limits = ['GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_GenericAttack_24.RangeLimit_11', 'GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_GenericAttack_24.LOSLimit_10', 'GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_GenericAttack_24.AttackLocation_Move_2']
+   BehaviorName = AISeqOp_Action_3
+== Action_GenericAttack GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_3
+   Limits = ['GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_3.AttackLocation_Range_6', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_3.AttackLocation_LineOfSight_6']
+   BehaviorName = AISeqOp_Action_24
+== Action_GenericAttack GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_4
+   Limits = ['GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_4.AttackLocation_Range_0', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_4.AttackLocation_LineOfSight_0', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_4.AttackLocation_Move_0']
+   BehaviorName = AISeqOp_Action_2
+== Action_GenericAttack GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_5
+   Limits = ['GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_5.AttackLocation_Range_8', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_5.AttackLocation_LineOfSight_8', 'GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GenericAttack_5.AttackLocation_Move_1']
+   BehaviorName = AISeqOp_Action_26
+== Action_GenericAttack GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_GenericAttack_24
+   Limits = ['GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_GenericAttack_24.RangeLimit', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_GenericAttack_24.LOSLimit', 'GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_GenericAttack_24.AttackLocation_Move_28']
+   BehaviorName = AISeqOp_Action_21
+== Action_GenericAttack GD_LoaderJET.Character.AIDef_LoaderJET.Action_GenericAttack_37
+   Limits = ['GD_LoaderJET.Character.AIDef_LoaderJET.Action_GenericAttack_37.AttackLocation_Range_4', 'GD_LoaderJET.Character.AIDef_LoaderJET.Action_GenericAttack_37.AttackLocation_LineOfSight_4', 'GD_LoaderJET.Character.AIDef_LoaderJET.Action_GenericAttack_37.AttackLocation_Move_323']
+   BehaviorName = AISeqOp_Action_26
+== Action_GenericAttack GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_GenericAttack_29
+   Limits = ['GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_GenericAttack_29.RangeLimit_8', 'GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_GenericAttack_29.LOSLimit_8', 'GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_GenericAttack_29.AttackLocation_Height_1']
+   BehaviorName = AISeqOp_Action_0
+== Action_GoToScriptedDestination GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_GoToScriptedDestination_20
+   BehaviorName = AISeqOp_Action_110
+== Action_GoToScriptedDestination GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_GoToScriptedDestination_22
+   BehaviorName = AISeqOp_Action_0
+== Action_GoToScriptedDestination GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_GoToScriptedDestination_1
+   BehaviorName = AISeqOp_Action_0
+== Action_GoToScriptedDestination GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_GoToScriptedDestination_43
+   BehaviorName = AISeqOp_Action_0
+== Action_GoToScriptedDestination GD_LoaderION.Character.AIDef_LoaderION.Action_GoToScriptedDestination_33
+   BehaviorName = AISeqOp_Action_87
+== Action_GoToScriptedDestination GD_LoaderJET.Character.AIDef_LoaderJET.Action_GoToScriptedDestination_47
+   BehaviorName = AISeqOp_Action_0
+== Action_GoToScriptedDestination GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_GoToScriptedDestination_34
+   BehaviorName = AISeqOp_Action_87
+== Action_GoToScriptedDestination GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_GoToScriptedDestination_0
+   BehaviorName = AISeqOp_Action_0
+== Action_LeapAtTarget GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_LeapAtTarget_0
+   Options = {AnglePct=0.5}
+   LaunchAnimation = GD_LoaderEXP.Anims.Anim_LoaderEXP_AttackLeap_Launch
+   LandAnimation = GD_LoaderEXP.Anims.Anim_LoaderEXP_AttackLeap_Land
+   InAirAttackIdleAnimation = GD_LoaderEXP.Anims.Anim_LoaderEXP_AttackLeap_Idle
+   bMigrated = True
+   Angle = 45.0
+   Range = {MinVal=0.0}
+   VisionAngle = 45.0
+   Limits = ['GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_LeapAtTarget_0.RangeLimit', 'GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_LeapAtTarget_0.LOSLimit']
+   BehaviorName = AISeqOp_Action_24
+== Action_MoveToFormation GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_MoveToFormation_20
+   HoldDistance = 256.0
+   BehaviorName = AISeqOp_Action_89
+== Action_MoveToFormation GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_MoveToFormation_1
+   HoldDistance = 256.0
+   BehaviorName = AISeqOp_Action_89
+== Action_MoveToFormation GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_MoveToFormation_20
+   HoldDistance = 256.0
+   BehaviorName = AISeqOp_Action_89
+== Action_MoveToFormation GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_MoveToFormation_0
+   bCompleteUponArrival = True
+   HoldDistance = 256.0
+   BehaviorName = AISeqOp_Action_89
+== Action_Patrol GD_LoaderBUL.Character.AIDef_LoaderBUL.Action_Patrol_20
+   BehaviorName = AISeqOp_Action_111
+== Action_Patrol GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_Patrol_22
+   BehaviorName = AISeqOp_Action_1
+== Action_Patrol GD_LoaderGUN.Character.AIDef_LoaderGUN.Action_Patrol_1
+   BehaviorName = AISeqOp_Action_1
+== Action_Patrol GD_LoaderHOT.Character.AIDef_LoaderHOT.Action_Patrol_43
+   BehaviorName = AISeqOp_Action_1
+== Action_Patrol GD_LoaderION.Character.AIDef_LoaderION.Action_Patrol_33
+   BehaviorName = AISeqOp_Action_88
+== Action_Patrol GD_LoaderJET.Character.AIDef_LoaderJET.Action_Patrol_47
+   BehaviorName = AISeqOp_Action_1
+== Action_Patrol GD_LoaderPWR.Character.AIDef_LoaderPWR.Action_Patrol_34
+   BehaviorName = AISeqOp_Action_88
+== Action_Patrol GD_LoaderWAR.Character.AIDef_LoaderWAR.Action_Patrol_0
+   BehaviorName = AISeqOp_Action_22
+== Action_PlayCustomAnimation GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_PlayCustomAnimation_0
+   SpecialMove = GD_LoaderEXP.Anims.AnimMotion_LoaderEXP_SelfDestructLegsGone
+   BehaviorName = AISeqOp_Action_10
+== Action_PlayCustomAnimation GD_LoaderEXP.Character.AIDef_LoaderEXP.Action_PlayCustomAnimation_1
+   SpecialMove = GD_LoaderEXP.Anims.Anim_LoaderEXP_SelfDestructLegs
+   BehaviorName = AISeqOp_Action_6
+== Action_SetFlight GD_LoaderJET.Character.AIDef_LoaderJET.Action_SetFlight_50
+   Mode = Flight_TakeOff
+   Anim = GD_LoaderJET.Anims.Anim_LoaderJET_TakeOff
+   BehaviorName = AISeqOp_Action_29
+== Action_SetFlight GD_LoaderJET.Character.AIDef_LoaderJET.Action_SetFlight_51
+   Anim = GD_LoaderJET.Anims.Anim_LoaderJET_Land
+   BehaviorName = AISeqOp_Action_22
+== Action_SwoopAttack GD_LoaderJET.Character.AIDef_LoaderJET.Action_SwoopAttack_25
+   SwoopFarDistance = 4000.0
+   SwoopFarHeight = 1000.0
+   SwoopAttackDistances = [{bTriggered=False, bCacheTargetLocation=False, Distance=4000.0}]
+   BehaviorName = AISeqOp_Action_4

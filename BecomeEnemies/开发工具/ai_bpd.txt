@@ -1,0 +1,279 @@
+== AIBehaviorProviderDefinition GD_LoaderBUL.Character.AIDef_LoaderBUL.AIBehaviorProviderDefinition_6
+   序列 AI
+     事件 AISeqOp_Action_8
+       输出1 → Behavior_SimpleAnimPlay_110 延迟0.0
+       输出2 → Behavior_SimpleAnimStop_66 延迟0.0
+     事件 AISeqOp_Action_111
+     事件 AISeqOp_Action_128
+     事件 AISeqOp_Action_89
+     事件 AISeqOp_Action_3
+     事件 AISeqOp_Action_132
+       输出1 → Behavior_SimpleAnimPlay_109 延迟0.0
+       输出2 → Behavior_SimpleAnimStop_67 延迟0.0
+     事件 AISeqOp_Action_110
+     事件 AISeqOp_Action_0
+       输出0 → Behavior_ChangeInstanceDataSwitch_153 延迟0.0
+       输出1 → Behavior_ChangeInstanceDataSwitch_155 延迟0.0
+               [-1] Behavior_SimpleAnimPlay_112 延迟0.0
+               [-1] Behavior_SimpleAnimStop_64 延迟0.0
+                 [-1] Behavior_SimpleAnimPlay_111 延迟0.0
+       输出1 → Behavior_ChangeInstanceDataSwitch_156 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_154 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_152 延迟1.1
+       输出1 → Behavior_ChangeRemoteBehaviorSequenceState_42 延迟0.0
+       输出2 → Behavior_SimpleAnimStop_65 延迟0.0
+               [-1] Behavior_SimpleAnimPlay_113 延迟0.0
+       输出2 → Behavior_ChangeInstanceDataSwitch_150 延迟1.0
+       输出2 → Behavior_ChangeInstanceDataSwitch_151 延迟0.0
+       输出2 → Behavior_ChangeRemoteBehaviorSequenceState_43 延迟0.0
+       输出3 → Behavior_MeleeAttack_16 延迟0.0
+       输出3 → Behavior_ChangeInstanceDataSwitch_156 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_154 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_152 延迟1.1
+     事件 OnBehaviorSequenceEnabled
+       输出0 → Behavior_SimpleAnimPlay_108 延迟0.0
+     事件 RemoveArm_L
+       输出0 → Behavior_SpawnProjectile_88 延迟0.0
+               [0] Behavior_SpawnProjectile_90 延迟0.0
+     事件 RemoveArm_R
+       输出0 → Behavior_SpawnProjectile_89 延迟0.0
+               [0] Behavior_SpawnProjectile_91 延迟0.0
+   序列 LoopingChargeAudio
+     事件 OnBehaviorSequenceDisabled
+       输出0 → Behavior_PostAkEvent_58 延迟0.0
+     事件 OnBehaviorSequenceEnabled
+       输出0 → Behavior_PostAkEvent_57 延迟0.0
+== AIBehaviorProviderDefinition GD_LoaderEXP.Character.AIDef_LoaderEXP.AIBehaviorProviderDefinition_0
+   序列 AI
+     事件 AISeqOp_Action_6
+       输出0 → Behavior_CustomEvent_9 延迟0.0
+     事件 AISeqOp_Action_10
+     事件 AISeqOp_Action_7
+     事件 AISeqOp_Action_24
+     事件 AISeqOp_Action_23
+     事件 AISeqOp_Action_0
+     事件 AISeqOp_Action_1
+       输出0 → Behavior_Conditional_47 延迟0.0
+               [1] Behavior_SetStance_14 延迟0.0
+                 [-1] Behavior_SetFlag_0 延迟0.0
+                   [-1] Behavior_ChangeInstanceDataSwitch_157 延迟0.0
+     事件 AISeqOp_Action_3
+     事件 OnBehaviorSequenceEnabled
+       输出0 → Behavior_CustomEvent_8 延迟0.0
+   序列 Default
+     事件 TundraTrainIgnite
+       输出0 → Behavior_AttemptStatusEffect_2 延迟0.0
+               [-1] Behavior_AttemptStatusEffect_3 延迟3.5
+                 [-1] Behavior_AttemptStatusEffect_2 延迟3.0
+== AIBehaviorProviderDefinition GD_LoaderGUN.Character.AIDef_LoaderGUN.AIBehaviorProviderDefinition_0
+   序列 AI
+     事件 AISeqOp_Action_89
+     事件 AISeqOp_Action_1
+     事件 AISeqOp_Action_8
+     事件 AISeqOp_Action_24
+     事件 AISeqOp_Action_2
+     事件 AISeqOp_Action_4
+     事件 AISeqOp_Action_0
+     事件 AISeqOp_Action_26
+     事件 AISeqOp_Action_18
+     事件 AISeqOp_Action_20
+     事件 AISeqOp_Action_5
+     事件 AISeqOp_Action_23
+     事件 AISeqOp_Action_19
+   序列 EP17_Dropship
+     事件 OnLanded
+       输出0 → Behavior_SpawnParticleSystem_1 延迟0.0
+               [-1] Behavior_SpecialMove_0 延迟0.0
+                 [0] Behavior_ChangeRemoteBehaviorSequenceState_6 延迟0.0
+   序列 Default
+     事件 TundraTrainIgnite
+       输出0 → Behavior_AttemptStatusEffect_0 延迟0.0
+               [-1] Behavior_RandomBranch_0 延迟0.5
+                 [0] Behavior_SimpleMath_1 延迟0.0
+                   [-1] Behavior_SetAIFlag_0 延迟0.0
+                 [1] Behavior_SimpleMath_3 延迟0.0
+                   [-1] Behavior_SetAIFlag_1 延迟0.0
+                 [2] Behavior_SimpleMath_0 延迟0.0
+                 [3] Behavior_SimpleMath_2 延迟0.0
+                   [-1] Behavior_SetAIFlag_1 延迟0.0
+                   [-1] Behavior_SetAIFlag_0 延迟0.0
+               [-1] Behavior_AttemptStatusEffect_1 延迟3.5
+     事件 Ignite
+       输出0 → Behavior_SpawnParticleSystem_0 延迟0.0
+== AIBehaviorProviderDefinition GD_LoaderHOT.Character.AIDef_LoaderHOT.AIBehaviorProviderDefinition_1
+   序列 AI
+     事件 AISeqOp_Action_4
+     事件 AISeqOp_Action_18
+     事件 AISeqOp_Action_19
+     事件 AISeqOp_Action_1
+     事件 AISeqOp_Action_0
+     事件 AISeqOp_Action_23
+     事件 AISeqOp_Action_20
+     事件 AISeqOp_Action_89
+     事件 AISeqOp_Action_8
+     事件 AISeqOp_Action_2
+     事件 AISeqOp_Action_5
+     事件 AISeqOp_Action_6
+       输出0 → Behavior_TriggerDialogEvent_75 延迟0.0
+       输出1 → Behavior_ChangeRemoteBehaviorSequenceState_43 延迟0.0
+       输出2 → Behavior_ChangeRemoteBehaviorSequenceState_44 延迟0.0
+     事件 AISeqOp_Action_21
+     事件 OnReset
+       输出0 → Behavior_ChangeInstanceDataSwitch_69 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_70 延迟0.0
+   序列 EP17_Dropship
+     事件 OnLanded
+       输出0 → Behavior_SpawnParticleSystem_11 延迟0.0
+               [-1] Behavior_SpecialMove_0 延迟0.0
+                 [0] Behavior_ChangeRemoteBehaviorSequenceState_0 延迟0.0
+   序列 LoopingFlameThrower
+     事件 OnBehaviorSequenceEnabled
+       输出0 → Behavior_PostAkEvent_339 延迟0.0
+     事件 OnBehaviorSequenceDisabled
+       输出0 → Behavior_PostAkEvent_338 延迟0.0
+== AIBehaviorProviderDefinition GD_LoaderION.Character.AIDef_LoaderION.AIBehaviorProviderDefinition_3
+   序列 AI
+     事件 AISeqOp_Action_88
+     事件 AISeqOp_Action_18
+     事件 AISeqOp_Action_87
+     事件 AISeqOp_Action_20
+     事件 AISeqOp_Action_19
+     事件 AISeqOp_Action_1
+     事件 AISeqOp_Action_4
+     事件 AISeqOp_Action_9
+     事件 AISeqOp_Action_5
+     事件 AISeqOp_Action_0
+       输出1 → Behavior_RegisterTargetable_19 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_430 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_428 延迟0.0
+                   [-1] Behavior_ChangeInstanceDataSwitch_429 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_427 延迟0.0
+                   [-1] Behavior_ChangeRemoteBehaviorSequenceState_77 延迟0.0
+       输出4 → Behavior_RegisterTargetable_18 延迟0.0
+       输出5 → Behavior_RegisterTargetable_19 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_430 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_428 延迟0.0
+                   [-1] Behavior_ChangeInstanceDataSwitch_429 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_427 延迟0.0
+                   [-1] Behavior_ChangeRemoteBehaviorSequenceState_77 延迟0.0
+     事件 OnBehaviorSequenceEnabled
+     事件 RemoveArm_L
+       输出0 → Behavior_SpawnProjectile_109 延迟0.0
+               [0] Behavior_ConvertInstanceDataIntoPhysicsActor_34 延迟0.0
+     事件 RemoveArm_R
+       输出0 → Behavior_SpawnProjectile_108 延迟0.0
+               [0] Behavior_ConvertInstanceDataIntoPhysicsActor_33 延迟0.0
+   序列 LoopingIonBoltAudio
+     事件 OnBehaviorSequenceDisabled
+       输出0 → Behavior_PostAkEvent_103 延迟0.0
+     事件 OnBehaviorSequenceEnabled
+       输出0 → Behavior_PostAkEvent_102 延迟0.0
+== AIBehaviorProviderDefinition GD_LoaderJET.Character.AIDef_LoaderJET.AIBehaviorProviderDefinition_2
+   序列 AI
+     事件 AISeqOp_Action_4
+       输出1 → Behavior_SimpleAnimStop_55 延迟0.0
+               [-1] Behavior_SimpleAnimPlay_111 延迟0.0
+       输出2 → Behavior_PostAkEvent_194 延迟0.5
+               [0] Behavior_AIThrowProjectileAtTarget_72 延迟0.0
+                 [-1] Behavior_AIThrowProjectileAtTarget_73 延迟0.5
+       输出3 → Behavior_SimpleAnimPlay_112 延迟0.0
+     事件 AISeqOp_Action_23
+     事件 AISeqOp_Action_0
+     事件 AISeqOp_Action_1
+     事件 AISeqOp_Action_29
+       输出2 → Behavior_SetFlag_37 延迟0.0
+               [-1] Behavior_SetStance_73 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_74 延迟0.0
+     事件 AISeqOp_Action_3
+       输出1 → Behavior_SimpleAnimStop_54 延迟0.0
+               [-1] Behavior_SimpleAnimPlay_115 延迟0.0
+       输出3 → Behavior_SimpleAnimPlay_110 延迟0.0
+     事件 AISeqOp_Action_8
+     事件 AISeqOp_Action_18
+     事件 AISeqOp_Action_7
+     事件 AISeqOp_Action_22
+       输出2 → Behavior_SetFlag_36 延迟0.0
+               [-1] Behavior_Conditional_18 延迟0.0
+                 [1] Behavior_SetStance_74 延迟0.0
+                 [2] Behavior_SetStance_75 延迟0.0
+                 [3] Behavior_SetStance_72 延迟0.0
+               [-1] Behavior_ChangeInstanceDataSwitch_72 延迟0.0
+                 [-1] Behavior_ChangeInstanceDataSwitch_73 延迟0.0
+                   [-1] Behavior_ChangeInstanceDataSwitch_75 延迟0.0
+     事件 AISeqOp_Action_26
+     事件 ManualRocketFire
+       输出0 → Behavior_SimpleAnimPlay_113 延迟0.0
+               [-1] Behavior_PostAkEvent_195 延迟1.0
+                 [0] Behavior_AIThrowProjectileAtTarget_74 延迟0.0
+                   [-1] Behavior_AIThrowProjectileAtTarget_75 延迟0.5
+     事件 OnBehaviorSequenceEnabled
+       输出0 → Behavior_Delay_116 延迟0.0
+               [-1] Behavior_SetAIFlag_36 延迟0.0
+                 [-1] Behavior_Delay_117 延迟0.0
+                   [-1] Behavior_SetAIFlag_37 延迟0.0
+== AIBehaviorProviderDefinition GD_LoaderPWR.Character.AIDef_LoaderPWR.AIBehaviorProviderDefinition_3
+   序列 AI
+     事件 AISeqOp_Action_94
+     事件 AISeqOp_Action_88
+     事件 AISeqOp_Action_105
+     事件 AISeqOp_Action_87
+     事件 AISeqOp_Action_1
+     事件 AISeqOp_Action_0
+       输出0 → Behavior_SimpleAnimPlay_125 延迟0.0
+       输出0 → Behavior_SimpleAnimPlay_123 延迟0.0
+               [-1] Behavior_Conditional_48 延迟0.0
+                 [1] Behavior_ChangeInstanceDataSwitch_432 延迟0.0
+       输出0 → Behavior_SimpleAnimPlay_124 延迟0.0
+       输出0 → Behavior_SetAIFlag_10 延迟0.0
+       输出0 → Behavior_ChangeRemoteBehaviorSequenceState_78 延迟0.0
+       输出1 → Behavior_SetAIFlag_9 延迟0.0
+               [-1] Behavior_SimpleAnimStop_70 延迟0.0
+                 [-1] Behavior_SimpleAnimStop_68 延迟0.0
+                   [-1] Behavior_SimpleAnimStop_69 延迟0.0
+       输出1 → Behavior_ChangeRemoteBehaviorSequenceState_79 延迟0.0
+     事件 RemoveArm_R
+       输出0 → Behavior_Conditional_50 延迟0.0
+               [1] Behavior_SpawnProjectile_116 延迟0.0
+                 [0] Behavior_SpawnProjectile_114 延迟0.0
+               [2] Behavior_SpawnProjectile_111 延迟0.0
+                 [0] Behavior_SpawnProjectile_110 延迟0.0
+     事件 RemoveArm_L
+       输出0 → Behavior_Conditional_49 延迟0.0
+               [1] Behavior_SpawnProjectile_117 延迟0.0
+                 [0] Behavior_SpawnProjectile_112 延迟0.0
+               [2] Behavior_SpawnProjectile_115 延迟0.0
+                 [0] Behavior_SpawnProjectile_113 延迟0.0
+   序列 WhirringBlades
+     事件 OnBehaviorSequenceEnabled
+       输出0 → Behavior_PostAkEvent_215 延迟0.0
+     事件 OnBehaviorSequenceDisabled
+       输出0 → Behavior_PostAkEvent_214 延迟0.0
+== AIBehaviorProviderDefinition GD_LoaderWAR.Character.AIDef_LoaderWAR.AIBehaviorProviderDefinition_5
+   序列 AI
+     事件 AISeqOp_Action_4
+     事件 AISeqOp_Action_22
+     事件 AISeqOp_Action_8
+     事件 AISeqOp_Action_0
+     事件 AISeqOp_Action_6
+       输出0 → Behavior_TriggerDialogEvent_0 延迟0.0
+       输出1 → Behavior_SimpleAnimStop_0 延迟0.0
+       输出1 → Behavior_ChangeInstanceDataSwitch_1 延迟0.0
+       输出3 → Behavior_ChangeInstanceDataSwitch_0 延迟0.0
+       输出4 → Behavior_Conditional_2 延迟0.0
+               [1] Behavior_CoordinatedEffect_1 延迟0.0
+       输出4 → Behavior_Conditional_1 延迟0.0
+               [1] Behavior_CoordinatedEffect_0 延迟0.0
+       输出4 → Behavior_SimpleAnimPlay_0 延迟0.0
+       输出5 → Behavior_Conditional_3 延迟0.0
+               [1] Behavior_SpawnParticleSystem_0 延迟0.0
+       输出5 → Behavior_Conditional_0 延迟0.0
+               [1] Behavior_SpawnParticleSystem_1 延迟0.0
+       输出5 → Behavior_SimpleAnimStop_0 延迟0.0
+       输出5 → Behavior_ChangeInstanceDataSwitch_1 延迟0.0
+     事件 AISeqOp_Action_89
+     事件 RemoveArm_L
+       输出0 → Behavior_ConvertInstanceDataIntoPhysicsActor_0 延迟0.0
+     事件 RemoveArm_R
+       输出0 → Behavior_ConvertInstanceDataIntoPhysicsActor_1 延迟0.0
+     事件 OnBehaviorSequenceEnabled
+       输出0 → Behavior_SimpleAnimPlay_1 延迟0.0

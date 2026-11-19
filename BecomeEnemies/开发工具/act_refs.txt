@@ -1,0 +1,39 @@
+== Action_ChargeTarget.ChargeFinished  (68 字节)
+== Action_ChargeTarget.StopCharge  (68 字节)
+== Action_LeapAtTarget.ActivateEvent  (137 字节)
+   定 WillowActionSequencePawn.ActivateEvent
+   名 Landed
+   定 GearboxFramework.SpecialMoveComponent.Stop
+   成员: MyWillowPawn, SMComponent, InAirAttackIdleAnimation
+== Action_LeapAtTarget.PlayLaunch  (201 字节)
+   定 GearboxFramework.SpecialMoveComponent.Play
+   名 PlayIdle
+   定 WillowPawn.InterpRotation
+   成员: MyWillowPawn, SMComponent, LaunchAnimation, Target, Location
+== Action_LeapAtTarget.PlayIdle  (374 字节)
+   定 GearboxFramework.ActionSequence.Finish
+   虚 GetBoundingCylinder
+   虚 StartLeapAtActor
+   定 WillowPawn.InterpRotation
+   定 GearboxFramework.SpecialMoveComponent.Play
+   名 PlayLand
+   成员: Target, Options, MyWillowPawn, CylinderComponent, CollisionHeight, LeapStartVelocity, SMComponent, InAirAttackIdleAnimation
+== Action_LeapAtTarget.PlayLand  (154 字节)
+   定 GearboxFramework.ActionSequence.Finish
+   定 GearboxFramework.SpecialMoveComponent.Play
+   名 LandFinished
+   成员: MyWillowPawn, SMComponent, LandAnimation
+== Action_SetFlight.Start  (121 字节)
+   定 WillowActionSequencePawn.Start
+   名 Land
+   名 TakeOff
+   成员: Mode
+== Action_SwoopAttack.Start  (216 字节)
+   定 WillowActionSequencePawn.Start
+   虚 SetAllTriggered
+   名 MoveFurther
+   虚 SetPawnMovementSpeed
+   成员: bCacheTargetLoc, bFoundAttackOffset, MyWillowMind, bWantsToFireWeapon, bShootTarget, bUseOffset, OffsetDirection, Direction
+== Action_SwoopAttack.Stop  (95 字节)
+   定 WillowActionSequencePawn.Stop
+   成员: MyWillowMind, bWantsToFireWeapon
