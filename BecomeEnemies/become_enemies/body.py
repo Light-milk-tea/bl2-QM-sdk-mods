@@ -6,7 +6,7 @@ import unrealsdk
 from mods_base import ENGINE, get_pc
 from unrealsdk.unreal import UObject, WeakPointer
 
-from . import camera, control, downed, relics
+from . import aggro, camera, control, downed, hud, relics, species, summons
 from .util import (
     alive,
     find,
@@ -27,9 +27,6 @@ from .util import (
     warn_once,
 )
 
-# 当前地图里没有这种装载机时，从这些包里把定义读进来。TundraTrain_Dynamic 里八种装载机都有
-FALLBACK_PACKAGES = ("TundraTrain_Dynamic", "TundraTrain_Combat")
-FALLBACK_BALANCE = "GD_Population_Loader.Balance.PawnBalance_LoaderGUN"
 PHYS_NONE = 0
 PHYS_WALKING = 1
 PHYS_FALLING = 2
@@ -47,13 +44,16 @@ HOLDING_MAX = 30.0
 
 
 class Session:
-    def __init__(self, relic_path: str, loader_path: str) -> None:
+    def __init__(self, relic_path: str, enemy_path: str) -> None:
         self.relic_path = relic_path
-        self.loader_path = loader_path
+        self.enemy_path = enemy_path
+        self.species = species.of_path(enemy_path) or species.LOADER
+        self.display = relics.display_for(enemy_path)
         self.player = WeakPointer()
         self.body = WeakPointer()
         self.mind = WeakPointer()
         self.saved: dict[str, object] = {}
+        self.hidden_parts: list[WeakPointer] = []
         self.downed = False
         self.dead = False
         self.dead_at = 0.0
@@ -118,7 +118,7 @@ def active() -> bool:
 
 # --- 圣物栏 -------------------------------------------------------------------------------------------
 def equipped_relic(pawn: UObject) -> tuple[str, str] | None:
-    """玩家装着的装载机圣物：(圣物路径, 装载机平衡定义路径)。"""
+    """玩家装着的变身圣物：(圣物路径, 敌人平衡定义路径)。"""
     try:
         item = pawn.InvManager.ItemChain
     except Exception:  # noqa: BLE001
@@ -129,9 +129,9 @@ def equipped_relic(pawn: UObject) -> tuple[str, str] | None:
         try:
             if str(item.Class.Name) == "WillowArtifact":
                 bal = item.DefinitionData.BalanceDefinition
-                loader = relics.loader_for(bal)
-                if loader is not None:
-                    return bal._path_name(), loader
+                enemy = relics.enemy_for(bal)
+                if enemy is not None:
+                    return bal._path_name(), enemy
                 return None
             item = item.Inventory
         except Exception:  # noqa: BLE001
@@ -142,7 +142,7 @@ def equipped_relic(pawn: UObject) -> tuple[str, str] | None:
 # --- 生成身体 -----------------------------------------------------------------------------------------
 def _balance(path: str) -> UObject | None:
     bal = find("AIPawnBalanceDefinition", path)
-    for package in FALLBACK_PACKAGES:
+    for package in relics.packages_for(path):
         if bal is not None:
             break
         if package in _packages_tried:
@@ -150,14 +150,15 @@ def _balance(path: str) -> UObject | None:
         _packages_tried.add(package)
         try:
             unrealsdk.load_package(package)
-            log(f"读入 {package} 以取得装载机定义")
+            log(f"读入 {package} 以取得 {path} 的定义")
         except Exception as e:  # noqa: BLE001
             warn(f"读入 {package} 失败: {e!r}")
         bal = find("AIPawnBalanceDefinition", path)
-    if bal is None:
-        bal = find("AIPawnBalanceDefinition", FALLBACK_BALANCE)
+    fallback = getattr(species.of_path(path), "fallback", "")
+    if bal is None and fallback:
+        bal = find("AIPawnBalanceDefinition", fallback)
         if bal is not None:
-            log(f"找不到 {path}，改用 {FALLBACK_BALANCE}")
+            log(f"找不到 {path}，改用 {fallback}")
     keep_alive(bal)
     return bal
 
@@ -194,7 +195,7 @@ def _spawn(pc: UObject, pawn: UObject, balance: UObject) -> UObject | None:
                 bCanSave=False,
             )
         except Exception as e:  # noqa: BLE001
-            warn(f"生成装载机出错: {e!r}")
+            warn(f"生成身体出错: {e!r}")
             actor = None
         if is_a(actor, "WillowAIPawn"):
             return actor
@@ -219,24 +220,16 @@ def _ai_off(b: UObject, pawn: UObject) -> None:
         except Exception as e:  # noqa: BLE001
             warn(f"停掉 AI 控制器的每帧更新失败: {e!r}")
     else:
-        warn("装载机身体没有控制器，AI 开关和瞄准可能不生效")
+        warn("身体没有控制器，AI 开关和瞄准可能不生效")
     try:
         b.bRunPhysicsWithNoController = True
         b.SetPhysics(PHYS_WALKING)
     except Exception as e:  # noqa: BLE001
         warn(f"身体切换到普通行走失败: {e!r}")
     try:
-        b.Behavior_RegisterTargetable(bUnregister=True)
-    except Exception:  # noqa: BLE001
-        pass
-    try:
-        b.SetAllegiance(pawn.Allegiance)
+        aggro.set_allegiance(b, pawn.Allegiance, register=False)
     except Exception as e:  # noqa: BLE001
         warn(f"改阵营失败: {e!r}")
-    try:
-        b.Behavior_RegisterTargetable(bUnregister=False)
-    except Exception:  # noqa: BLE001
-        pass
 
 
 def detach_mind() -> None:
@@ -250,6 +243,7 @@ def detach_mind() -> None:
     except Exception as e:  # noqa: BLE001
         warn(f"摘掉 AI 控制器失败: {e!r}")
         return
+    aggro.unlist(b)
     try:
         b.bRunPhysicsWithNoController = True
         b.SetPhysics(PHYS_WALKING)
@@ -261,16 +255,18 @@ def detach_mind() -> None:
 
 def _make_body(pc: UObject, pawn: UObject) -> bool:
     global _placed
-    bal = _balance(session.loader_path)
+    bal = _balance(session.enemy_path)
     if bal is None:
-        tell("找不到装载机的定义，没法变身")
+        tell(f"找不到{session.display}的定义，没法变身")
         return False
     b = _spawn(pc, pawn, bal)
     if b is None:
-        tell("装载机没生成出来，3 秒后再试")
+        tell(f"{session.display}没生成出来，3 秒后再试")
         return False
     session.body.replace(b)
     _ai_off(b, pawn)
+    aggro.reset()
+    summons.reset()
     detach_mind()
     _snap_to_floor(b, pawn)
     _placed = None
@@ -328,7 +324,7 @@ def _put_at_player(b: UObject, pawn: UObject, x: float, y: float) -> tuple[float
 
 
 def _snap_to_floor(b: UObject, pawn: UObject) -> None:
-    """生成点是玩家中心往上一点，装载机比玩家高得多，身体下半截会埋进地板。潘多拉的厚地形会把它推出来，
+    """生成点是玩家中心往上一点，敌人（例如装载机）往往比玩家高得多，身体下半截会埋进地板。潘多拉的厚地形会把它推出来，
     避难所这种悬空城市的薄地板推不出来，身体直接漏到城市底下的虚空里。生成后按玩家脚下的地面重新放。"""
     try:
         x, y, z = v3(b.Location)
@@ -537,10 +533,8 @@ def _hide_player(pawn: UObject) -> None:
             setattr(pawn, name, value)
         except Exception:  # noqa: BLE001
             pass
-    try:
-        pawn.Behavior_RegisterTargetable(bUnregister=True)
-    except Exception:  # noqa: BLE001
-        pass
+    # 本体是敌人的目标（见 aggro），不受伤、子弹穿过，挨打的是包着它的身体
+    aggro.list_player(pawn)
     _set_hidden(pawn, True)
     try:
         set_physics(pawn, PHYS_NONE)
@@ -552,6 +546,7 @@ def solid_player(pawn: UObject) -> None:
     """复活后等站稳期间，玩家本体要能踩住地面：变身时关掉的地形碰撞先恢复，生成身体时 _hide_player 会再关掉。
     不恢复的话，玩家从重生站穿过地面掉出地图，死了又复活，无限循环。"""
     saved = session.saved if session is not None else {}
+    _quiet_components(pawn, False)
     try:
         if bool(pawn.bCollideWorld) == bool(saved.get("bCollideWorld", True)):
             return
@@ -567,10 +562,11 @@ def solid_player(pawn: UObject) -> None:
 
 def free_player(pawn: UObject) -> None:
     """玩家要死了：本体的碰撞、物理、受伤恢复成变身前的样子，死亡和重生站复活都交给游戏自己走
-    （地形碰撞关着会穿过地面掉出地图）。本体仍藏着，不然装载机倒下的地方会冒出一具玩家尸体；
+    （地形碰撞关着会穿过地面掉出地图）。本体仍藏着，不然身体倒下的地方会冒出一具玩家尸体；
     复活流程自己会把玩家显示出来，走完生成身体时 _hide_player 再藏起来。
     物理只在被模组冻住（0）时放开，正在播死亡布娃娃就不动。"""
     saved = session.saved if session is not None else {}
+    _quiet_components(pawn, False)
     try:
         pawn.SetCollision(
             bNewColActors=bool(saved.get("bCollideActors", True)),
@@ -591,13 +587,104 @@ def free_player(pawn: UObject) -> None:
     log("玩家本体恢复碰撞（仍藏着），死亡和复活照原版走")
 
 
-def _set_hidden(pawn: UObject, hidden: bool) -> None:
-    for actor in (pawn, getattr(pawn, "Weapon", None)):
-        if actor is None:
+_PLAYER_MESHES = ("Mesh", "HeadMesh", "Arms", "MeleeWeaponMesh", "AttachedMeleeWeaponMesh")
+_ATTACH_MAX = 48
+
+
+# 只关模型：子弹射线打的是模型的物理体，圆柱体本来就让射线穿过。圆柱体留着，捡钱捡弹药靠它碰
+_COLLIDERS = ("Mesh", "HeadMesh", "Arms")
+
+
+def _quiet_components(pawn: UObject, hidden: bool) -> None:
+    """玩家本体的模型碰撞关掉。只关角色的 SetCollision 关不住（变身中日志一直是碰撞=True），
+    角色又不再隐藏，敌人的子弹会打在本体上被拦掉，身体不掉血。"""
+    saved = session.saved if session is not None else {}
+    for name in _COLLIDERS:
+        comp = getattr(pawn, name, None)
+        if comp is None:
             continue
+        key = f"col:{name}"
         try:
-            if bool(actor.bHidden) != hidden:
-                actor.SetHidden(hidden)
+            if hidden:
+                if key not in saved:
+                    saved[key] = (bool(comp.CollideActors), bool(comp.BlockActors))
+                if bool(comp.CollideActors) or bool(comp.BlockActors):
+                    comp.SetActorCollision(NewCollideActors=False, NewBlockActors=False)
+            elif key in saved:
+                collide, block = saved.pop(key)
+                comp.SetActorCollision(NewCollideActors=collide, NewBlockActors=block)
+        except Exception as e:  # noqa: BLE001
+            warn_once(f"col:{name}", f"{'关' if hidden else '恢复'}玩家 {name} 的碰撞失败: {e!r}")
+
+
+def _hide_attachments(parts: list[UObject], hidden: bool) -> None:
+    """模型上挂的东西（头发、装饰之类）：藏起时只藏原本显示着的，放出时只放这些。"""
+    mine = session.hidden_parts if session is not None else []
+    if not hidden:
+        for ref in mine:
+            c = ref()
+            if c is not None:
+                try:
+                    c.SetHidden(False)
+                except Exception:  # noqa: BLE001
+                    pass
+        mine.clear()
+        return
+    def children(c: UObject) -> list[UObject]:
+        try:
+            return [a.Component for a in c.Attachments if a.Component is not None]
+        except Exception:  # noqa: BLE001
+            return []
+
+    rows = [k for p in parts for k in children(p)]
+    seen = 0
+    while rows and seen < _ATTACH_MAX:
+        seen += 1
+        c = rows.pop()
+        rows.extend(children(c))
+        try:
+            if not bool(c.HiddenGame):
+                c.SetHidden(True)
+                if not any(ref() == c for ref in mine):
+                    mine.append(WeakPointer(c))
+        except Exception:  # noqa: BLE001
+            continue
+
+
+def _set_hidden(pawn: UObject, hidden: bool) -> None:
+    """藏起或放出玩家的模型和武器。玩家本体这个角色本身不设隐藏：角色隐藏时，原生寻敌判定它“对寻敌隐藏”
+    （引擎里原生函数直接调用，钩子拦不到），敌人就不会把本体当目标（见 aggro）。
+    藏起时记下每个模型原来的显示状态，放出时按原样还原，第一人称手臂和第三人称身体各回各的。"""
+    saved = session.saved if session is not None else {}
+    try:
+        if bool(pawn.bHidden):
+            pawn.SetHidden(False)
+    except Exception:  # noqa: BLE001
+        pass
+    parts: list[UObject] = []
+    for name in _PLAYER_MESHES:
+        comp = getattr(pawn, name, None)
+        if comp is None:
+            continue
+        parts.append(comp)
+        key = f"mesh:{name}"
+        try:
+            if hidden:
+                was = bool(comp.HiddenGame)
+                saved.setdefault(key, was)
+                if not was:
+                    comp.SetHidden(True)
+            elif key in saved:
+                comp.SetHidden(bool(saved.pop(key)))
+        except Exception as e:  # noqa: BLE001
+            warn_once(f"mesh:{name}", f"{'藏起' if hidden else '放出'}玩家模型 {name} 失败: {e!r}")
+    _hide_attachments(parts, hidden)
+    _quiet_components(pawn, hidden)
+    weapon = getattr(pawn, "Weapon", None)
+    if weapon is not None:
+        try:
+            if bool(weapon.bHidden) != hidden:
+                weapon.SetHidden(hidden)
         except Exception:  # noqa: BLE001
             pass
 
@@ -626,29 +713,67 @@ def _show_player(pawn: UObject, where: UObject | None) -> None:
             except Exception:  # noqa: BLE001
                 pass
     _set_hidden(pawn, False)
-    try:
-        pawn.Behavior_RegisterTargetable(bUnregister=False)
-    except Exception:  # noqa: BLE001
-        pass
+    aggro.list_player(pawn)
     try:
         set_physics(pawn, PHYS_FALLING)
     except Exception as e:  # noqa: BLE001
         warn(f"玩家落地物理恢复失败: {e!r}")
 
 
+def _eye(actor: UObject) -> float:
+    """眼睛离身体中心多高。没写的按碰撞高度估，避免镜头落到脚上。"""
+    try:
+        eye = float(actor.BaseEyeHeight)
+    except Exception:  # noqa: BLE001
+        eye = 0.0
+    if eye > 1.0:
+        return eye
+    try:
+        return float(actor.CylinderComponent.CollisionHeight) * 0.8
+    except Exception:  # noqa: BLE001
+        return 64.0
+
+
+def gun_point(b: UObject) -> tuple[float, float, float] | None:
+    """枪口的世界坐标。持枪装载机镜头对着枪，准星和弹道才重合；别的持枪敌人也用枪口，不用头顶或眼睛。"""
+    try:
+        weapon = b.Weapon
+    except Exception:  # noqa: BLE001
+        return None
+    if weapon is None:
+        return None
+    try:
+        mesh = weapon.Mesh
+    except Exception:  # noqa: BLE001
+        mesh = None
+    if mesh is None:
+        return None
+    try:
+        return v3(weapon.GetWeaponMuzzleLocation(mesh))
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _follow(pawn: UObject, b: UObject) -> None:
-    """玩家本体藏在身体顶上：镜头就在装载机背后，拾取和交互也在装载机的位置。"""
+    """玩家本体藏在枪口高度（没枪就用眼睛）：镜头围着枪口转，和持枪装载机一样。拾取和交互也在身体的位置。
+    直接写 Location 不会带着模型、碰撞体这些部件一起挪，它们会留在变身时的地方；敌人瞄的是部件上的点，
+    所以直接写完要强制刷新部件位置。"""
     global _placed
     try:
         bx, by, bz = v3(b.Location)
-        top = bz + float(b.CylinderComponent.CollisionHeight)
-        eye = float(pawn.BaseEyeHeight)
+        gun = gun_point(b)
+        look_z = gun[2] if gun is not None and gun[2] > bz else bz + _eye(b)
         if bool(pawn.bCollideActors):
             pawn.SetCollision(bNewColActors=False, bNewBlockActors=False)
-        if place(pawn, bx, by, top - eye - 10.0 + camera.height()):
-            warn_once("follow", "玩家本体用 SetLocation 挪不动，改为直接写位置")
+        direct = place(pawn, bx, by, look_z - _eye(pawn) + camera.height())
+        if direct:
+            try:
+                pawn.ForceUpdateComponents(False, True)
+            except Exception as e:  # noqa: BLE001
+                warn_once("follow-components", f"刷新玩家本体部件位置失败: {e!r}")
+        aggro.note_follow(direct)
         _placed = v3(pawn.Location)
-        pawn.Velocity = vec(0.0, 0.0, 0.0)
+        pawn.Velocity = vec(*v3(b.Velocity))
         pawn.Acceleration = vec(0.0, 0.0, 0.0)
         if int(pawn.Physics) != PHYS_NONE:
             set_physics(pawn, PHYS_NONE)
@@ -658,9 +783,9 @@ def _follow(pawn: UObject, b: UObject) -> None:
 
 
 # --- 进出变身 -----------------------------------------------------------------------------------------
-def start(pc: UObject, pawn: UObject, relic_path: str, loader_path: str) -> None:
+def start(pc: UObject, pawn: UObject, relic_path: str, enemy_path: str) -> None:
     global session, _retry_at
-    session = Session(relic_path, loader_path)
+    session = Session(relic_path, enemy_path)
     session.map = current_map()
     session.player.replace(pawn)
     _hide_player(pawn)
@@ -671,7 +796,7 @@ def start(pc: UObject, pawn: UObject, relic_path: str, loader_path: str) -> None
         return
     camera.begin(pc, pawn)
     log(f"变身时的地图：{session.map or '未知'}")
-    tell("变身：装载机")
+    tell(f"变身：{session.display}")
 
 
 def stop(pc: UObject | None, reason: str, *, place: bool = True, first_person: bool = True) -> None:
@@ -682,6 +807,7 @@ def stop(pc: UObject | None, reason: str, *, place: bool = True, first_person: b
     pawn = session.player()
     b = body()
     control.release(b)
+    hud.release(pawn, keep_current=session.dead or session.downed or (pawn is not None and injured(pawn)))
     if pawn is not None and alive(pawn):
         _show_player(pawn, b if place and not session.dead else None)
     _destroy_body()
@@ -691,7 +817,7 @@ def stop(pc: UObject | None, reason: str, *, place: bool = True, first_person: b
 
 
 def respawn_body(pc: UObject, pawn: UObject) -> None:
-    """重生站复活或身体丢了：在玩家现在的位置重新生成一台满血装载机。"""
+    """重生站复活或身体丢了：在玩家现在的位置重新生成一个满血的身体。"""
     global _retry_at
     old = body()
     control.release(old if alive(old) else None)
@@ -830,6 +956,7 @@ def tick(pc: UObject, dt: float) -> None:
         _swap_until = _clock + SWAP_GRACE
 
     if session is None:
+        aggro.baseline(pawn, dt)
         if _equipped is None or _clock < _retry_at or injured(pawn) or holding:
             return
         # 刚换下圣物时玩家就站在旧身体的位置上，不用等站稳
@@ -852,5 +979,8 @@ def tick(pc: UObject, dt: float) -> None:
 
     _follow_teleport(pawn, b)
     _follow(pawn, b)
-    camera.tick(pc, pawn)
+    camera.tick(pc, pawn, b)
     control.tick(pc, pawn, b, session, dt)
+    hud.tick(pawn, b, session, dt)
+    aggro.tick(pawn, b, dt)
+    summons.tick(b, dt)

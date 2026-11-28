@@ -6,42 +6,47 @@ from types import ModuleType
 from mods_base import SliderOption
 from unrealsdk.unreal import UObject, WeakPointer
 
-from .util import warn_once
+from .util import log, warn_once
 
 MTP_MODULE = "Modern Third Person"
+# 镜头距离和高度的默认值是照装载机调的；别的身体按碰撞圆柱（高、半径取大的）和它的比例缩放
+REF_SIZE = 100.0
+SCALE_MIN, SCALE_MAX = 0.5, 2.5
 
 distance_option = SliderOption(
-    "BodyCameraDistance",
-    160,
+    "CameraDistance",
+    100,
     50,
     400,
     5,
     display_name="镜头距离 (%)",
-    description="变身后背后镜头离装载机多远，按角色自己背后视角的距离算；装了 Modern Third Person 时乘在它的距离上。",
+    description="变身后背后镜头离身体多远，按角色自己背后视角的距离算，再按体型缩放；装了 Modern Third Person 时乘在它的距离上。",
 )
 side_option = SliderOption(
-    "CameraSide",
-    70,
+    "CameraNudge",
+    20,
     -150,
     150,
     5,
     display_name="镜头偏肩 (%)",
-    description="镜头往右肩偏多少，负数偏左。装了 Modern Third Person 时由它控制。",
+    description="人在画面里靠左多少。20 是稍微偏左，0 是正中，越大越靠左。装了 Modern Third Person 时变身期间也按这个数。",
 )
 height_option = SliderOption(
-    "BodyCameraHeight",
-    60,
+    "CameraEyeOffset",
+    0,
     -100,
     300,
     5,
     display_name="镜头高度",
-    description="镜头在装载机头顶上下挪动的距离（游戏单位）。",
+    description="镜头看向的高度相对身体眼睛再上下挪多少（游戏单位）。0 就是眼睛高度，各种身体同一套。",
 )
 
 _FIELDS = ("CameraScale", "CameraScaleRight", "CameraScaleUp")
 _pawn = WeakPointer()
+_body = WeakPointer()
 _base: dict[str, float] = {}
 _written = False
+_scale = 1.0
 
 
 class _Farther:
@@ -53,7 +58,9 @@ class _Farther:
     def __getattr__(self, name: str) -> object:
         value = getattr(self._inner, name)
         if name == "distance":
-            return float(value) * float(distance_option.value) / 100.0
+            return float(value) * float(distance_option.value) / 100.0 * _scale
+        if name == "side":
+            return float(side_option.value)
         return value
 
     def __setattr__(self, name: str, value: object) -> None:
@@ -76,7 +83,29 @@ def _wrap_mtp(on: bool) -> None:
 
 
 def height() -> float:
-    return float(height_option.value)
+    return float(height_option.value) * _scale
+
+
+def size_scale(b: UObject) -> float:
+    try:
+        c = b.CylinderComponent
+        size = max(float(c.CollisionHeight), float(c.CollisionRadius))
+    except Exception:  # noqa: BLE001
+        return 1.0
+    return max(SCALE_MIN, min(SCALE_MAX, size / REF_SIZE))
+
+
+def _fit(b: UObject | None) -> None:
+    global _scale
+    if b is None or _body() == b:
+        return
+    _body.replace(b)
+    _scale = size_scale(b)
+    try:
+        c = b.CylinderComponent
+        log(f"镜头按体型 ×{_scale:.2f}（碰撞高 {float(c.CollisionHeight):.0f}，半径 {float(c.CollisionRadius):.0f}）")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _mtp() -> ModuleType | None:
@@ -134,10 +163,11 @@ def begin(pc: UObject, pawn: UObject) -> None:
         warn_once("behind", f"切不到背后视角: {e!r}")
 
 
-def tick(pc: UObject, pawn: UObject) -> None:
+def tick(pc: UObject, pawn: UObject, b: UObject | None = None) -> None:
     global _written
     if _pawn() != pawn:
         begin(pc, pawn)
+    _fit(b)
     try:
         if not bool(pc.bBehindView):
             pc.SetBehindView(True)
@@ -151,7 +181,7 @@ def tick(pc: UObject, pawn: UObject) -> None:
     if "CameraScale" not in _base:
         return
     try:
-        scale = _base["CameraScale"] * float(distance_option.value) / 100.0
+        scale = _base["CameraScale"] * float(distance_option.value) / 100.0 * _scale
         pawn.CameraScale = scale
         pawn.CurrentCameraScale = scale
         if "CameraScaleRight" in _base:
@@ -163,9 +193,12 @@ def tick(pc: UObject, pawn: UObject) -> None:
 
 def end(pc: UObject | None, pawn: UObject | None, *, first_person: bool = True) -> None:
     """退出变身：放回镜头参数；要回第一人称时，把 Modern Third Person 的 Third Person 也关掉。"""
+    global _scale
     _wrap_mtp(False)
     _release()
     _pawn.replace(None)
+    _body.replace(None)
+    _scale = 1.0
     _base.clear()
     if not first_person:
         return

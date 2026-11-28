@@ -3,11 +3,12 @@ from __future__ import annotations
 import math
 import re
 
+import unrealsdk
 from mods_base import get_pc, hook
 from unrealsdk.hooks import Block, Type
 from unrealsdk.unreal import UObject, WeakPointer
 
-from . import attacks
+from . import aggro, attacks
 from . import body as B
 from .util import (
     first_struct,
@@ -66,9 +67,10 @@ _down: dict[str, bool] = {}
 _stance_hold: UObject | None = None
 _sprint_told = False
 _stance_at = -100.0
-STANCE_EVERY = 0.5
+STANCE_EVERY = 0.0
 STANCE_FIELDS = ("bCanUseAimOffsets", "RotationScale", "MovementStyle", "Turns", "bCanUseTurns")
 _patched: dict[str, tuple[WeakPointer, dict[str, object]]] = {}
+_run_fast: tuple[str, WeakPointer] | None = None
 _stance_given_up = False
 _want_yaw: int | None = None
 _off_since: float | None = None
@@ -223,12 +225,21 @@ def crosshair_point(pc: UObject, pawn: UObject, b: UObject) -> tuple[float, floa
 
 
 def aim_for(start_fire) -> object:
+    """从枪口指向准星点。用眼睛或身体中心算方向时，枪在身侧偏低，弹着点就会偏到准星左下方。"""
     pc = get_pc()
     point = _aim_point
+    origin = None
     try:
-        origin = v3(start_fire)
+        b = B.body()
+        if b is not None:
+            origin = B.gun_point(b)
     except Exception:  # noqa: BLE001
         origin = None
+    if origin is None:
+        try:
+            origin = v3(start_fire)
+        except Exception:  # noqa: BLE001
+            origin = None
     if point is None or origin is None:
         return pc.Rotation
     d = forward(pc.Rotation)
@@ -247,7 +258,7 @@ def _weapon(b: UObject) -> UObject | None:
 
 
 def _fire(b: UObject, on: bool) -> None:
-    """有枪的装载机左键开枪（没枪的左键在 attacks 里放招牌招式）。"""
+    """有枪的身体左键开枪（没枪的左键在 attacks 里放招牌招式）。"""
     global _firing
     weapon = _weapon(b)
     if weapon is None:
@@ -262,7 +273,7 @@ def _fire(b: UObject, on: bool) -> None:
         try:
             weapon.StartFire(0) if on else weapon.StopFire(0)
         except Exception as e:  # noqa: BLE001
-            warn_once("fire", f"装载机开火失败: {e!r}")
+            warn_once("fire", f"身体开火失败: {e!r}")
     _firing = on
 
 
@@ -300,13 +311,66 @@ def _body_stance(b: UObject, field: str) -> UObject | None:
     return None
 
 
+def _tree_stance(b: UObject, field: str) -> UObject | None:
+    """动画树登记的是父体型那份姿态。掠夺者自己还有一份同名的，不在名单里，换上去树仍播散步。"""
+    try:
+        body = b.BodyClass
+    except Exception:  # noqa: BLE001
+        return None
+    own = getattr(body, field, None)
+    parent = getattr(body, "AnimationParentBody", None)
+    shared = getattr(parent, field, None) if parent is not None else None
+    try:
+        scraped = list(getattr(body, "ScrapedStances", ()) or ())
+    except Exception:  # noqa: BLE001
+        scraped = []
+    if shared is not None and scraped and shared in scraped and own not in scraped:
+        return shared
+    return _body_stance(b, field)
+
+
 def _run_stance(b: UObject) -> UObject | None:
-    return _body_stance(b, "RunStance")
+    return _tree_stance(b, "RunStance")
 
 
 def sprint_stance(b: UObject) -> UObject | None:
     """体型自己的冲刺姿态。装载机原版没有主动冲刺，只有持盾装载机冲锋时用它（动画树里它对应 Charge_Loop）。"""
     return _body_stance(b, "SprintStance")
+
+
+def ai_sprint_stance(b: UObject) -> UObject | None:
+    """原版 AI 追人时换的冲刺姿态（疯子、霸王猿的 Stance_SprintRun）：AI 定义里 Behavior_SetStance 换上的那个。
+    体型里的 SprintStance 不行：疯子的动画树不认它，换上后照别的姿态配迈腿节奏。幼崽另有 Stance_SprintRunBaby。"""
+    global _run_fast
+    ai = attacks._ai_def(b)
+    if ai is None:
+        return None
+    try:
+        key = ai._path_name()
+    except Exception:  # noqa: BLE001
+        return None
+    if _run_fast is not None and _run_fast[0] == key:
+        return _run_fast[1]()
+    found = []
+    try:
+        for o in unrealsdk.find_all("Behavior_SetStance", exact=True):
+            stance = getattr(o, "StanceType", None)
+            if stance is None or "sprintrun" not in str(stance.Name).lower():
+                continue
+            # AI 定义下的子对象路径是 AIDef_X:AIBehaviorProviderDefinition_0.…，分隔符是冒号
+            path = o._path_name()
+            if path.startswith(key) and path[len(key):len(key) + 1] in (".", ":"):
+                found.append(stance)
+    except Exception as e:  # noqa: BLE001
+        warn_once("aisprint", f"找原版冲刺姿态失败: {e!r}")
+    baby = "baby" in str(ai.Name).lower()
+    found.sort(key=lambda st: ("baby" in str(st.Name).lower()) != baby)
+    stance = found[0] if found else None
+    if stance is None:
+        return None
+    _run_fast = (key, WeakPointer(stance))
+    log(f"原版冲刺姿态 {stance._path_name()}（速度系数 {getattr(stance, 'SpeedScale', None)}）")
+    return stance
 
 
 def hold_stance(b: UObject | None, stance: UObject | None) -> None:
@@ -324,17 +388,19 @@ def _patch_run(b: UObject) -> UObject | None:
     return _patch(_run_stance(b), _body_stance(b, "PatrolStance"))
 
 
-def _patch(run: UObject | None, patrol: UObject | None) -> UObject | None:
+def _patch(run: UObject | None, patrol: UObject | None, aim: bool = True) -> UObject | None:
     """用身体自己的战斗或冲刺姿态（动画树只认它们，才会放原生跑步动画、按原生节奏迈腿），
     变身期间把它的移动和转身方式临时换成巡逻姿态的：原版这两个姿态按 AI 控制器的方向转身，
-    控制器摘掉后身体就不跟准星转了。变回玩家时 restore_stances 还原。"""
+    控制器摘掉后身体就不跟准星转了。变回玩家时 restore_stances 还原。
+    上半身瞄准只为枪口跟准星才打开（aim=True）；没枪的身体、冲刺和冲锋姿态照原版，打开了手臂和上身会跟着准星歪。"""
     if run is None:
         return None
     key = run._path_name()
     if key in _patched:
         return run
     saved = {name: getattr(run, name) for name in STANCE_FIELDS}
-    run.bCanUseAimOffsets = True
+    if aim:
+        run.bCanUseAimOffsets = True
     run.RotationScale = 1.0
     if patrol is not None:
         run.MovementStyle = patrol.MovementStyle
@@ -369,22 +435,41 @@ def _combat_stance(b: UObject, force: bool = False) -> None:
     if _stance_given_up or attacks.flying():
         return
     patrol, run = _body_stance(b, "PatrolStance"), _run_stance(b)
+    if attacks.in_mode():
+        # 模式自己的姿态（掠夺者冲锋模式的 Stance_SprintCharge）是切模式的动作换上的，不去换；
+        # 只照战斗姿态那样改转身方式，身体才跟准星转
+        try:
+            _patch(b.CurrentStance, patrol, aim=False)
+        except Exception as e:  # noqa: BLE001
+            warn_once("modestance", f"调整模式姿态失败: {e!r}")
+        return
     held = _stance_hold
     try:
-        stance = _patch(held or run, patrol)
+        stance = _patch(held or run, patrol, aim=held is None and _weapon(b) is not None)
     except Exception as e:  # noqa: BLE001
         warn_once("aimstance", f"调整战斗姿态失败: {e!r}")
         stance = None
     if stance is None:
-        warn_once(f"nostance:{b.Class.Name}", "找不到这台装载机的战斗姿态，枪口可能不跟准星")
+        warn_once(f"nostance:{b.Class.Name}", "找不到身体的战斗姿态，枪口可能不跟准星")
         return
     try:
         current = b.CurrentStance
         if current == stance:
             return
-        mine = [x for x in (patrol, run, sprint_stance(b)) if x is not None]
-        if current is not None and not any(current == x for x in mine) and "flying" not in str(current.Name).lower():
+        mine = [x for x in (patrol, run, sprint_stance(b), ai_sprint_stance(b)) if x is not None]
+        current_name = str(getattr(current, "Name", "")).lower()
+        # 爬行、自杀冲刺、受伤是游戏自己换上的，不去覆盖。其余认不出的姿态挡不住玩家按住的冲刺。
+        if any(w in current_name for w in ("crawl", "suicide", "injured")):
             return
+        if held is None and current is not None and not any(current == x for x in mine) and "flying" not in current_name:
+            return
+        override = getattr(b, "OverrideStance", None)
+        if held is None and override is not None and any(override == x for x in mine):
+            # 不是体型默认的姿态（AI 的冲刺）SetStance 记在覆盖姿态上，压着默认姿态；原版退出时是 ClearStance
+            b.ClearStance()
+            if b.CurrentStance == stance:
+                log(f"身体清掉覆盖姿态 {getattr(override, 'Name', None)}，回到战斗姿态 {stance.Name}")
+                return
         b.SetStance(stance)
         if b.CurrentStance == stance:
             log(f"身体换成{'招式' if held is not None else '战斗'}姿态 {stance.Name}")
@@ -394,24 +479,36 @@ def _combat_stance(b: UObject, force: bool = False) -> None:
         warn_once("stance", f"换姿态失败: {e!r}")
 
 
+def _sprint_hold(b: UObject, on: bool) -> None:
+    """原版会跑起来追人的敌人（疯子、霸王猿）：按住冲刺键时换原版 AI 追人用的冲刺姿态，松开回战斗姿态。"""
+    if attacks.busy(_clock) or attacks.in_mode():
+        return
+    want = ai_sprint_stance(b) if on else None
+    if on and want is None:
+        warn_once(f"nosprint:{b.Class.Name}", "原版 AI 里没有追人的冲刺姿态，冲刺键不做事")
+        return
+    if _stance_hold != want:
+        hold_stance(b, want)
+
+
 def _sprint_key(pressed: bool) -> None:
-    """装载机原版不会主动冲刺，冲刺键不做事，第一次按时提示一下。"""
+    """原版敌人不会主动冲刺（AI 只在招式里换冲刺姿态），冲刺键不做事，第一次按时提示一下。"""
     global _sprint_told
     if pressed and not _sprint_told:
         _sprint_told = True
-        tell("装载机原版没有冲刺，冲刺键不做事")
+        tell("原版没有主动冲刺，冲刺键不做事")
 
 
 def _check_facing(b: UObject) -> None:
-    """上一帧写进去的朝向被游戏改掉了，而且持续一阵：瞄准姿态不行，退回巡逻姿态，至少身体能跟着转。"""
-    global _off_since, _stance_given_up
+    """朝向被游戏改掉时只记一笔。不能因此换回巡逻：掠夺者会停在散步上，步子还按跑步的速度快放。"""
+    global _off_since
     if _want_yaw is None or _stance_given_up:
         return
     try:
         diff = abs(((int(b.Rotation.Yaw) - _want_yaw + 32768) & 0xFFFF) - 32768)
     except Exception:  # noqa: BLE001
         return
-    if diff < FACE_OFF or attacks.busy(_clock):
+    if diff < FACE_OFF or attacks.busy(_clock) or attacks.in_mode():
         _off_since = None
         return
     if _off_since is None:
@@ -419,19 +516,11 @@ def _check_facing(b: UObject) -> None:
         return
     if _clock - _off_since < FACE_GIVE_UP:
         return
-    _stance_given_up = True
-    current = getattr(b.CurrentStance, "Name", None)
-    restore_stances()
-    patrol = _body_stance(b, "PatrolStance")
-    try:
-        if patrol is not None:
-            b.SetStance(patrol)
-    except Exception as e:  # noqa: BLE001
-        warn_once("patrolback", f"退回巡逻姿态失败: {e!r}")
+    _off_since = None
     warn_once(
         "facing",
-        f"身体朝向被游戏改掉（想要 {_want_yaw}，实际 {int(b.Rotation.Yaw)}，差 {diff}，姿态 {current}，"
-        f"原地转身中={getattr(b, 'bTurning', None)}），已退回巡逻姿态",
+        f"身体朝向被游戏改掉（想要 {_want_yaw}，实际 {int(b.Rotation.Yaw)}，差 {diff}，"
+        f"姿态 {getattr(b.CurrentStance, 'Name', None)}），保持持枪姿态",
     )
 
 
@@ -465,11 +554,13 @@ def tick(pc: UObject, pawn: UObject, b: UObject, s, dt: float) -> None:
     mx, my = fwd * fx + right * rx, fwd * fy + right * ry
     n = math.hypot(mx, my)
     _moving = n > 0.05
-    if attacks.rooted(_clock):
+    if attacks.held_in_place():
+        _moving = False
+    if attacks.rooted(_clock) or attacks.held_in_place():
         mx, my, n = 0.0, 0.0, 0.0
     _reset_for(b)
     try:
-        if int(b.Physics) == B.PHYS_NAVMESH:
+        if int(b.Physics) == B.PHYS_NAVMESH and not attacks.leaping():
             b.SetPhysics(B.PHYS_WALKING)
             warn_once("navmesh", "身体被切回了导航网格行走，已改回普通行走")
     except Exception:  # noqa: BLE001
@@ -485,39 +576,52 @@ def tick(pc: UObject, pawn: UObject, b: UObject, s, dt: float) -> None:
         warn_once("move", f"写入身体移动失败: {e!r}")
     _diagnose(pawn, b, n > 0.05, dt)
 
-    _check_facing(b)
     _aim_point, actor = crosshair(pc, pawn, b)
     _aim_actor.replace(actor)
-    bx, by, _ = v3(b.Location)
-    ax, ay, _ = _aim_point
-    if math.hypot(ax - bx, ay - by) > FACE_MIN:
-        # 镜头偏在肩膀一侧，准星点不在镜头正前方；身体对着准星点转，开火时身子才是正的
-        yaw = rad_to_uu(math.atan2(ay - by, ax - bx))
-    facing = rot(0, yaw)
-    _want_yaw = yaw
-    try:
-        turn(b, facing)
-        b.DesiredRotation = facing
-        mind = s.mind()
-        if mind is not None:
-            mind.SetRotation(rot(int(pc.Rotation.Pitch), yaw))
-            mind.Focus = None
-    except Exception as e:  # noqa: BLE001
-        warn_once("face", f"写入身体朝向失败: {e!r}")
+    if attacks.leaping():
+        # 飞扑自己带着身体转。每帧再掰向准星，会和飞扑的位移抢，飞出一段就抽搐。
+        _off_since = None
+    else:
+        _check_facing(b)
+        bx, by, _ = v3(b.Location)
+        ax, ay, _ = _aim_point
+        if math.hypot(ax - bx, ay - by) > FACE_MIN:
+            # 镜头偏在肩膀一侧，准星点不在镜头正前方；身体对着准星点转，开火时身子才是正的
+            yaw = rad_to_uu(math.atan2(ay - by, ax - bx))
+        facing = rot(0, yaw)
+        _want_yaw = yaw
+        try:
+            turn(b, facing)
+            b.DesiredRotation = facing
+            mind = s.mind()
+            if mind is not None:
+                mind.SetRotation(rot(int(pc.Rotation.Pitch), yaw))
+                mind.Focus = None
+        except Exception as e:  # noqa: BLE001
+            warn_once("face", f"写入身体朝向失败: {e!r}")
     held = _held_keys(pc)
     keys = {role: key_state(pc, role, held) for role in DEFAULT_KEYS}
     keys["fire"] = (s.fire_held, s.fire_held and not _down.get("fire", False))
     keys["alt"] = (s.alt_held, s.alt_held and not _down.get("alt", False))
     _down["fire"], _down["alt"] = s.fire_held, s.alt_held
     if s.downed:
-        keys = {role: (False, False) for role in keys}
-    _sprint_key(keys.pop("sprint")[1])
-    _combat_stance(b)
-    _aim(b, _aim_point)
+        # 原版为生存而战只能开枪，近战、手雷、技能都不行
+        keys = {role: (state if role == "fire" else (False, False)) for role, state in keys.items()}
+    sprint_held, sprint_pressed = keys.pop("sprint")
+    if attacks.leaping():
+        # 飞扑全程不再改姿态、不再把上身掰向准星。这两样原版飞扑都没有，每帧写一次身体就会抽。
+        pass
+    else:
+        if getattr(getattr(s, "species", None), "sprint", False):
+            _sprint_hold(b, sprint_held and _moving)
+        else:
+            _sprint_key(sprint_pressed)
+        _combat_stance(b)
+        _aim(b, _aim_point)
 
-    weapon = _weapon(b)
+    weapon = _weapon(b) if attacks.gun_allowed() else None
     attacks.update(b, _clock, keys, _moving, weapon is not None, _aim_point, _aim_actor())
-    if s.fire_held and not s.downed and weapon is not None and not attacks.busy(_clock):
+    if s.fire_held and weapon is not None and not attacks.busy(_clock):
         if not _firing or _clock - _fire_at >= REFIRE_EVERY:
             _fire_at = _clock
             busy = False
@@ -533,10 +637,12 @@ def tick(pc: UObject, pawn: UObject, b: UObject, s, dt: float) -> None:
 
 def _reset_for(b: UObject) -> None:
     global _seen_body, _after_loc, _physics_ok, _was_moving, _moving_time, _phys_total
-    global _want_yaw, _off_since, _stance_given_up, _stance_at
+    global _want_yaw, _off_since, _stance_given_up, _stance_at, _run_fast
     if _seen_body is not None and _seen_body == b:
         return
     _seen_body = b
+    _run_fast = None
+    _ground_base.pop(id(b), None)
     _want_yaw = _off_since = None
     _stance_given_up = False
     _stance_at = -100.0
@@ -547,15 +653,143 @@ def _reset_for(b: UObject) -> None:
     _phys_total = 0.0
 
 
-def native_speed(b: UObject) -> float:
-    """原生 AI 的移动速度：基础速度乘当前姿态的速度系数。走路动画按“速度 ÷ 姿态参考速度”配节奏，
-    速度对了，迈腿的快慢才和原生怪物一样。"""
-    speed = float(b.GroundSpeed)
+_ref_logged: set[str] = set()
+_ground_base: dict[int, float] = {}
+_STANCE_SLOT = (
+    ("STANCE_Patrol", "PatrolStance"),
+    ("STANCE_Run", "RunStance"),
+    ("STANCE_Sprint", "SprintStance"),
+    ("STANCE_Injured", "InjuredStance"),
+    ("STANCE_Crouch", "CrouchStance"),
+)
+
+
+def _is_rate_blend(node: UObject) -> bool:
     try:
-        scale = float(b.CurrentStance.SpeedScale)
+        own = is_a(node, "WillowAnimNodeBlendByStance") or str(node.Class.Name) == "WillowAnimNodeBlendByStance"
+        return own and bool(node.bApplyRateScale)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _anim_blends(b: UObject) -> list[UObject]:
+    """这具身体动画树上、会按速度改迈腿节奏的姿态混合节点。先顺着网格上的树走；游戏里的树对不上时再按骨骼组件找。"""
+    found: list[UObject] = []
+    mesh = None
+    try:
+        mesh = b.Mesh
+        root = mesh.Animations
+    except Exception:  # noqa: BLE001
+        root = None
+    stack = [root]
+    seen: set[int] = set()
+    while stack:
+        node = stack.pop()
+        if node is None:
+            continue
+        mark = id(node)
+        if mark in seen:
+            continue
+        seen.add(mark)
+        if _is_rate_blend(node):
+            found.append(node)
+        try:
+            kids = node.Children
+        except Exception:  # noqa: BLE001
+            kids = None
+        for child in kids or ():
+            stack.append(getattr(child, "Anim", None))
+    if found or mesh is None:
+        return found
+    try:
+        for node in unrealsdk.find_all("WillowAnimNodeBlendByStance", exact=True):
+            if getattr(node, "SkelComponent", None) == mesh and _is_rate_blend(node):
+                found.append(node)
+                break
+    except Exception:  # noqa: BLE001
+        pass
+    return found
+
+
+def _stance_index(b: UObject, node: UObject, stance: UObject) -> int | None:
+    """动画节点里当前姿态是第几个子节点。先对上额外姿态，再对上巡逻、跑步这些默认槽。"""
+    try:
+        defaults = [str(x) for x in node.DefaultStances]
+    except Exception:  # noqa: BLE001
+        defaults = []
+    try:
+        extras = list(node.ChildStanceTypes)
+    except Exception:  # noqa: BLE001
+        extras = []
+    for i, extra in enumerate(extras):
+        if extra == stance:
+            return len(defaults) + i
+    slots = {label: _tree_stance(b, field) for label, field in _STANCE_SLOT}
+    for i, label in enumerate(defaults):
+        if slots.get(label) == stance:
+            return i
+    return None
+
+
+def _move_stance(b: UObject) -> UObject | None:
+    """正常走和冲刺用的姿态。巡逻是很慢的散步，刚变身时会停在这一档，不要。"""
+    try:
+        stance = b.CurrentStance
+    except Exception:  # noqa: BLE001
+        stance = None
+    if stance is None or "patrol" in str(getattr(stance, "Name", "")).lower():
+        return _run_stance(b) or stance
+    return stance
+
+
+def reference_speed(b: UObject) -> float | None:
+    """战斗跑步或冲刺那一档的参考速度。迈腿节奏 = 实际速度 ÷ 这个数。不读节点上默认选中的散步档。"""
+    stance = _move_stance(b)
+    if stance is None:
+        return None
+    for node in _anim_blends(b):
+        idx = _stance_index(b, node, stance)
+        if idx is None:
+            continue
+        try:
+            speeds = [float(x) for x in node.ReferencesSpeeds]
+        except Exception:  # noqa: BLE001
+            continue
+        if 0 <= idx < len(speeds) and speeds[idx] > 1.0:
+            return speeds[idx]
+    return None
+
+
+def native_speed(b: UObject) -> float:
+    """走路速度。散步档的系数不用。正常走按战斗跑步的参考速度，冲刺按冲刺姿态的参考速度。
+    地面速度留着原来的数时，步频仍按地面速度算，所以把地面速度写成同一档。"""
+    key = id(b)
+    if key not in _ground_base:
+        _ground_base[key] = float(b.GroundSpeed)
+    base = _ground_base[key]
+    stance = _move_stance(b)
+    try:
+        scale = float(stance.SpeedScale) if stance is not None else 1.0
     except Exception:  # noqa: BLE001
         scale = 1.0
-    return max(0.0, speed * scale)
+    if scale < 1e-3:
+        scale = 1.0
+    authored = max(0.0, base * scale)
+    ref = reference_speed(b)
+    speed = authored if ref is None else ref
+    try:
+        b.GroundSpeed = speed / scale
+    except Exception:  # noqa: BLE001
+        pass
+    if ref is not None:
+        try:
+            name = str(stance.Name)
+        except Exception:  # noqa: BLE001
+            name = "?"
+        if name not in _ref_logged and abs(authored - ref) > 1.0:
+            _ref_logged.add(name)
+            log(f"迈腿按 {name} 的参考速度 {ref:.0f}（地面速度×系数是 {authored:.0f}）")
+    return speed
 
 
 def _approach(cur: float, target: float, step: float) -> float:
@@ -745,7 +979,7 @@ def _mine(pc: UObject) -> bool:
 
 @hook("WillowGame.WillowPlayerInput:PlayerInput", Type.POST)
 def _player_input(inp: UObject, _args, _ret, _func):
-    """读完键盘后把前后左右交给装载机，玩家本体自己的移动输入清零。"""
+    """读完键盘后把前后左右交给身体，玩家本体自己的移动输入清零。"""
     global _axes
     if not B.active():
         _axes = (0.0, 0.0)
@@ -798,7 +1032,7 @@ def _stop_alt(pc: UObject, _args, _ret, _func):
 @hook("WillowGame.WillowPlayerController:ServerStartActionSkill", Type.PRE)
 @hook("WillowGame.WillowPlayerController:BeginSprint", Type.PRE)
 def _blocked_action(pc: UObject, _args, _ret, _func):
-    """这些键变身后是装载机的招，玩家自己的近战、手雷、技能、冲刺不放。"""
+    """这些键变身后是身体的招，玩家自己的近战、手雷、技能、冲刺不放。"""
     return Block if _mine(pc) else None
 
 
@@ -845,6 +1079,23 @@ def _pawn_aim(pawn: UObject, args, _ret, _func):
     return None
 
 
+@hook("WillowGame.WillowWeapon:GetAdjustedAim", Type.PRE)
+def _weapon_aim(weapon: UObject, args, _ret, _func):
+    """枪自己算瞄准时不经过身体。从枪口对准星，弹着点才落在准星上，而不是左下方。
+    敌人的枪瞄着玩家本体时，按原版的误差改打身体（见 aggro.enemy_aim）。"""
+    if not B.active():
+        return None
+    start = getattr(args, "StartFireLoc", None)
+    try:
+        if B.is_body(weapon.Instigator):
+            return Block, aim_for(start)
+        aim = aggro.enemy_aim(weapon, start, B.session.player(), B.body())
+    except Exception as e:  # noqa: BLE001
+        warn_once("enemy-aim", f"敌人开枪改打身体失败，照原版打: {e!r}")
+        return None
+    return None if aim is None else (Block, aim)
+
+
 @hook("WillowGame.WillowMind:CanTickAI", Type.PRE)
 def _no_ai(mind: UObject, _args, _ret, _func):
     if B.is_body_mind(mind):
@@ -871,6 +1122,7 @@ HOOKS = [
     _jump,
     _mind_aim,
     _pawn_aim,
+    _weapon_aim,
     _no_ai,
     _no_ai_fire,
     *attacks.HOOKS,

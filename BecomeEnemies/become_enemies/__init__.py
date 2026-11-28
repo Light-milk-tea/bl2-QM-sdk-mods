@@ -4,7 +4,7 @@ from mods_base import CoopSupport, Game, build_mod, get_pc, hook, keybind
 from unrealsdk.hooks import Block, Type
 from unrealsdk.unreal import UObject
 
-from . import attacks, camera, control, downed, relics
+from . import aggro, attacks, camera, control, downed, relics
 from . import body as B
 from .util import log, tell, warn, warn_once
 
@@ -15,13 +15,13 @@ _help_box = None
     "BodyHelp",
     "H",
     display_name="查看变身招式",
-    description="变身成装载机后按下，弹出这台装载机有哪些招式、按哪个键放。",
+    description="变身后按下，弹出身体有哪些招式、按哪个键放。",
 )
 def _show_help() -> None:
     global _help_box
     b = B.body()
     if B.session is None or b is None:
-        tell("还没变身：装上装载机圣物后再按")
+        tell("还没变身：装上敌人圣物后再按")
         return
     title, message = attacks.help_text(b)
     log(f"招式说明：{title}\n{message}")
@@ -61,6 +61,7 @@ def _died(pawn: UObject, args, _ret, _func):
         if attacks.suicide_pending():
             downed.on_body_suicide(s, pawn)
             return None
+        aggro.log_body_death(pawn, args)
         downed.on_body_died(s, pawn, args)
         return Block, False
     if s is not None:
@@ -71,14 +72,18 @@ def _died(pawn: UObject, args, _ret, _func):
 
 @hook("WillowGame.WillowPawn:DropLootOnDeath", Type.PRE)
 def _body_loot(pawn: UObject, _args, _ret, _func):
-    """自爆死掉的身体不掉东西，不然每次变身自爆都能刷一次装载机的战利品。"""
+    """自爆死掉的身体不掉东西，不然每次变身自爆都能刷一次战利品。"""
     return Block if B.session is not None and B.is_body(pawn) else None
 
 
 @hook("WillowGame.WillowPlayerPawn:TakeDamage", Type.PRE)
-def _player_damage(pawn: UObject, _args, _ret, _func):
+def _player_damage(pawn: UObject, args, _ret, _func):
     s = B.session
-    return Block if s is not None and not s.killing and B.is_player(pawn) else None
+    if s is None or s.killing or not B.is_player(pawn):
+        return None
+    if not s.dead:
+        aggro.note_player_hit(args)
+    return Block
 
 
 @hook("WillowGame.WillowAIPawn:TakeDamage", Type.PRE)
@@ -87,9 +92,14 @@ def _body_damage(pawn: UObject, args, _ret, _func):
     if s is None:
         return None
     if B.is_body(pawn):
-        return Block if s.downed else None
+        if s.downed:
+            return Block
+        aggro.note_body_hit(pawn, args)
+        return None
     downed.note_hit(s, pawn, args)
     downed.log_body_hit(s, pawn, args)
+    if downed.from_body(s, args.InstigatedBy, args.DamageCauser):
+        aggro.credit(s.player(), pawn, args)
     return None
 
 
@@ -105,6 +115,9 @@ def _movement_physics(pawn: UObject, _args, _ret, _func):
         return None if B.session.dead else Block
     if not B.is_body(pawn):
         return None
+    # 飞扑自己会改物理（起跳、滞空、落地）。这里拦下来改回行走，飞出一段之后身体就会和飞扑抢位置，看起来一抽一抽的。
+    if attacks.leaping():
+        return None
     try:
         if attacks.flying():
             if int(pawn.Physics) != attacks.PHYS_FLYING:
@@ -118,7 +131,7 @@ def _movement_physics(pawn: UObject, _args, _ret, _func):
 
 @hook("WillowGame.WillowPlayerController:CanShowModalMenu", Type.PRE)
 def _menu_check(pc: UObject, _args, _ret, _func):
-    """玩家本体每帧被放到装载机头顶，游戏会当成在空中，空中不让开背包。检查前先把它当成站在地上。"""
+    """玩家本体每帧被放到身体头顶，游戏会当成在空中，空中不让开背包。检查前先把它当成站在地上。"""
     s = B.session
     if s is None or s.downed or s.dead or pc != get_pc():
         return None
@@ -146,8 +159,10 @@ def _menu_result(pc: UObject, _args, ret, _func) -> None:
 
 @hook("WillowGame.WillowPlayerPawn:GetTargetableIsHidden", Type.PRE)
 def _player_hidden(pawn: UObject, _args, _ret, _func):
-    if B.session is not None and B.is_player(pawn):
-        return Block, True
+    """藏起来的玩家本体是敌人的目标（见 aggro）。游戏按“没显示”会答成对寻敌隐藏，变身期间改答不隐藏；死亡复活照原版。"""
+    s = B.session
+    if s is not None and not s.dead and B.is_player(pawn):
+        return Block, False
     return None
 
 
@@ -174,6 +189,7 @@ mod = build_mod(
         camera.side_option,
         camera.height_option,
         relics.known,
+        relics.known_maps,
     ],
     hooks=[_tick, _died, _body_loot, _player_damage, _body_damage, _movement_physics, _menu_check, _menu_result, _player_hidden, _travel, *control.HOOKS],
     on_enable=_on_enable,

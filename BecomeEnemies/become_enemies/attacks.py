@@ -1,4 +1,4 @@
-"""装载机自己的招式：玩家只替 AI 决定出哪一招、往哪打，招式本身照 AI 原样执行。
+"""身体（装载机、霸王猿……）自己的招式：玩家只替 AI 决定出哪一招、往哪打，招式本身照 AI 原样执行。
 
 AI 出一招时做三件事，这里按同样的顺序做一遍：
 1. 身体挂着 AI 控制器，AI 组件里有攻击目标。眼部激光、手雷、火箭、臂炮这些"朝目标扔东西"的行为
@@ -7,8 +7,12 @@ AI 出一招时做三件事，这里按同样的顺序做一遍：
 3. 在开始、出招、循环、结束这些节点，触发 AI 行为定义里这个动作的事件输出
    （持盾装载机收放盾、喷火音效、过热、叉臂旋转标记、飞行标记都在这里）。
 
-按键：左键 主攻击（有枪开枪，没枪放招牌远程），右键 眼部激光，G 手雷，F 大招（有冷却），
+按键：左键 主攻击（有枪开枪，没枪放第一种远程），右键 第二种远程，G 手雷，F 大招（有冷却，多个就轮流），
 空格 起飞/降落/飞扑，C 蹲下眼部激光，V 近战（飞行中俯冲）。
+有两种模式的敌人（掠夺者冲锋、火蜘蛛蚁钻地）按 F 或空格切换模式，模式里换一套招；
+巨人的狂暴不由玩家切：头盔被打掉后照原版自动变身。一直在飞的敌人（拉克）空格 / C 调高度。
+招式按 AI 定义里的动作认：先看动作类型，动画攻击先查这种敌人自己的用途表，再按动画名分（手雷、自爆、蹲射、远程、近战），
+名字认不出来的按有没有瞄准方式分成远程或近战。
 """
 
 from __future__ import annotations
@@ -20,7 +24,8 @@ from mods_base import hook
 from unrealsdk.hooks import Block, Type
 from unrealsdk.unreal import UObject, WeakPointer
 
-from .util import alive, forward, is_a, log, place, rot, tell, trace_world, v3, vec, warn, warn_once
+from . import species, summons
+from .util import alive, find, forward, is_a, log, place, rot, tell, trace_world, v3, vec, warn, warn_once
 
 # 动作的行为输出编号，就是各动作类 BehaviorOutputs 里的顺序
 OUT_START, OUT_STOP, OUT_ATTACK = 0, 1, 2
@@ -32,9 +37,10 @@ SWOOP_TURN = 3
 PHYS_WALKING, PHYS_FALLING, PHYS_FLYING = 1, 2, 4
 
 ANIM_CLASSES = ("Action_AnimAttack", "Action_FlyAnimAttack")
-MELEE_WORDS = ("melee", "stomp", "axe", "punch", "smash", "slam")
+MELEE_WORDS = ("melee", "stomp", "axe", "punch", "smash", "slam", "bite", "claw", "swipe", "grab", "headbutt")
+RANGED_WORDS = ("eyeblast", "armshot", "throw", "spit", "shoot", "blast", "beam", "laser", "barf")
 
-COOLDOWN = {"charge": 8.0, "flame": 10.0, "ion": 15.0, "backpod": 10.0, "spin": 8.0}
+COOLDOWN = {"charge": 8.0, "flame": 10.0, "ion": 15.0, "backpod": 10.0, "spin": 8.0, "eyelaser": 10.0}
 FLAME_MAX = 10.0
 SPIN_TIME = 5.0
 MIN_PLAY = 0.2
@@ -47,11 +53,15 @@ CHARGE_SLACK = 1.5
 CHARGE_BRAKE = 0.5
 CHARGE_PUSH = 750.0
 HOVER = 400.0
+HOVER_MIN, HOVER_MAX = 150.0, 2000.0
+HOVER_RATE = 400.0
 LAND_GAP = 60.0
 LAND_MAX = 3.0
 SWOOP_DIVE = 1.2
 SWOOP_CLIMB = 0.8
 SUICIDE_WINDOW = 15.0
+AUTO_POLL = 0.5
+CLOAK_POLL = 0.25
 DIAG_TIMES = 3
 
 
@@ -89,6 +99,8 @@ class Move:
         self.cooldown = 0.0
         self.suicide = False
         self.attack_out = True
+        # 跑动中起跳的飞扑（狂暴犬的 Leap_LaunchSpeed）
+        self.run = False
 
     def pick(self, moving: bool) -> _Variant | None:
         live = [v for v in self.variants if v.smd() is not None]
@@ -101,29 +113,46 @@ class Move:
 class Kit:
     def __init__(self) -> None:
         self.melee: list[Move] = []
-        self.eye: Move | None = None
-        self.armshot: Move | None = None
+        # 远程招按优先级排：左键（没枪时）用第一个，右键用下一个
+        self.ranged: list[Move] = []
         self.grenade: Move | None = None
         self.crouch: Move | None = None
         self.explode: Move | None = None
         self.arm: Move | None = None
         self.arm_crawl: Move | None = None
         self.armgun: Move | None = None
-        self.skill: Move | None = None
+        self.skills: list[Move] = []
         self.leap: Move | None = None
+        self.leap_run: Move | None = None
+        # 全部飞扑：射程不同的（小蜘蛛蚁有近、中、远三种）按准星距离选，同距离的移动中用跑动版
+        self.leaps: list[Move] = []
         self.takeoff: Move | None = None
         self.land: Move | None = None
         self.swoop: Move | None = None
+        # 有两种模式的敌人（掠夺者收枪冲锋）：播 mode_on / mode_off 切换，模式里用 alt 这套招。
+        # 没有 mode_off 的回不去；auto 的由原版条件触发（巨人掉头盔）
+        self.alt: Kit | None = None
+        self.mode_on: Move | None = None
+        self.mode_off: Move | None = None
+        self.mode_name = ""
+        self.mode_key = "skill"
+        self.auto = ""
+        self.flies = False
+        self.fixed = False
         self.unknown: list[str] = []
+
+    @property
+    def skill(self) -> Move | None:
+        return self.skills[0] if self.skills else None
 
     def left(self, has_weapon: bool) -> Move | None:
         if has_weapon:
             return None
-        return next((m for m in (self.armgun, self.explode, self.eye, self.armshot) if m is not None), None)
+        return next((m for m in (self.armgun, self.explode, *self.ranged) if m is not None), None)
 
     def right(self, has_weapon: bool) -> Move | None:
         left = self.left(has_weapon)
-        return next((m for m in (self.eye, self.armshot) if m is not None and m is not left), None)
+        return next((m for m in self.ranged if m is not left), None)
 
     def describe(self, has_weapon: bool) -> str:
         def k(m: Move | None) -> str:
@@ -132,12 +161,27 @@ class Kit:
         left = "开枪" if has_weapon else k(self.left(False))
         if self.explode is not None and self.arm is not None and not has_weapon:
             left = f"{k(self.arm)}→{left}"
-        jump = "、".join(m.key for m in (self.takeoff, self.land, self.leap) if m is not None) or "无"
+        leaps = self.leaps or ([self.leap] if self.leap is not None else [])
+        jump = "、".join(m.key for m in (self.takeoff, self.land, *leaps) if m is not None) or "无"
         melee = "、".join(m.key for m in self.melee) or "无"
+        skills = "、".join(m.key for m in self.skills) or "无"
+        toggle = f"{k(self.mode_on)}/{k(self.mode_off)}" if self.mode_on is not None else ""
+        if toggle and self.mode_key == "skill" and not self.auto:
+            skills = toggle
+        if toggle and self.mode_key == "jump":
+            jump = toggle
         text = (
-            f"左键={left} 右键={k(self.right(has_weapon))} G={k(self.grenade)} F={k(self.skill)} "
+            f"左键={left} 右键={k(self.right(has_weapon))} G={k(self.grenade)} F={skills} "
             f"空格={jump} C={k(self.crouch)} V={melee} 俯冲={k(self.swoop)}"
         )
+        if self.flies:
+            text += " 一直飞"
+        if self.fixed:
+            text += " 地面上不能走"
+        if self.auto and self.mode_on is not None:
+            text += f" 自动={k(self.mode_on)}（{self.auto} 被打掉）"
+        if self.alt is not None:
+            text += f" | {self.mode_name}：{self.alt.describe(False)}"
         return text + (f" 没认出的={'、'.join(self.unknown)}" if self.unknown else "")
 
 
@@ -199,80 +243,261 @@ def _loop_move(a: UObject, loop: UObject) -> Move:
     return m
 
 
+def _species(b: UObject) -> species.Species:
+    from . import body as B
+
+    if B.session is not None:
+        return B.session.species
+    try:
+        return species.of_balance(b.BalanceDefinitionState.BalanceDefinition) or species.LOADER
+    except Exception:  # noqa: BLE001
+        return species.LOADER
+
+
+def _merge(moves: list[Move], a: UObject, smd: UObject) -> None:
+    """同一招的整身和上半身版本合成一招。"""
+    key = _base_key(str(smd.Name))
+    move = next((m for m in moves if _base_key(m.key) == key), None)
+    if move is None:
+        moves.append(_add_variant(None, a, smd))
+    else:
+        _add_variant(move, a, smd)
+
+
+def _aimed(a: UObject) -> bool:
+    try:
+        return "none" not in str(a.AimType).lower()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _sort_ranged(moves: list[Move]) -> None:
+    """装载机的眼部激光排在手臂射击前面（离子装载机：左键激光、右键手臂射击）；别的保持 AI 定义里的顺序。"""
+    def rank(m: Move) -> int:
+        low = m.key.lower()
+        return 0 if "eyeblast" in low else 1 if "armshot" in low else 2
+
+    moves.sort(key=rank)
+
+
+def _balance_name(b: UObject) -> str:
+    from . import body as B
+
+    if B.session is not None:
+        return species.balance_key(B.session.enemy_path)
+    try:
+        return species.balance_key(str(b.BalanceDefinitionState.BalanceDefinition.Name))
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _anim_role(sp: species.Species, low: str, a: UObject) -> str:
+    """动画攻击放哪个键：先看这种敌人自己的用途表，再按动画名的通用规则，名字认不出来按有没有瞄准分。"""
+    own = next((r for w, r in sp.roles if w in low), None)
+    if own is not None:
+        return own
+    if "grenade" in low:
+        return "grenade"
+    if "explode" in low:
+        return "explode"
+    if "eyeblastcrouched" in low:
+        return "crouch"
+    if any(w in low for w in RANGED_WORDS):
+        return "ranged"
+    if any(w in low for w in MELEE_WORDS):
+        return "melee"
+    return "ranged" if _aimed(a) else "melee"
+
+
+def _place_anim(kit: Kit, role: str, a: UObject, smd: UObject) -> None:
+    if role == "skill":
+        _merge(kit.skills, a, smd)
+    elif role in ("grenade", "explode", "crouch"):
+        move = _add_variant(getattr(kit, role), a, smd)
+        setattr(kit, role, move)
+        if role == "explode":
+            move.suicide = True
+    else:
+        _merge(kit.ranged if role == "ranged" else kit.melee, a, smd)
+
+
+def _fold_moving(kit: Kit, sp: species.Species) -> None:
+    """跑动版的动作并进站立版那一招，当作移动中的版本。"""
+    for run_word, still_word in sp.moving:
+        for moves in (kit.ranged, kit.melee):
+            run = next((m for m in moves if run_word in m.key.lower()), None)
+            still = next((m for m in moves if still_word in m.key.lower() and m is not run), None)
+            if run is None or still is None:
+                continue
+            for v in run.variants:
+                v.torso = True
+                still.variants.append(v)
+            moves.remove(run)
+
+
+def _settle(kit: Kit, armed: bool, sp: species.Species) -> None:
+    """左右键放不下的远程招：先给 G（没有手雷时），再给 F。"""
+    _fold_moving(kit, sp)
+    _sort_ranged(kit.ranged)
+    if sp.order:
+        kit.ranged.sort(key=lambda m: next((i for i, w in enumerate(sp.order) if w in m.key.lower()), len(sp.order)))
+    if armed and kit.armgun is not None:
+        # 有枪又有臂炮（精英装载机）：左键开枪，臂炮放右键
+        kit.ranged.insert(0, kit.armgun)
+        kit.armgun = None
+    room = 1 if armed or kit.armgun is not None or kit.explode is not None else 2
+    for m in kit.ranged[room:]:
+        if kit.grenade is None:
+            kit.grenade = m
+        else:
+            m.cooldown = m.cooldown or COOLDOWN["backpod"]
+            kit.skills.append(m)
+    kit.ranged = kit.ranged[:room]
+    for m in kit.skills:
+        m.cooldown = m.cooldown or COOLDOWN["backpod"]
+
+
+def _find_smd(path: str) -> UObject | None:
+    for cls in ("SpecialMove_Cloak", "SpecialMoveDefinition"):
+        obj = find(cls, path)
+        if obj is not None:
+            return obj
+    return None
+
+
+def _has(word: str, low: str) -> bool:
+    return bool(word) and word in low
+
+
 def _scan(b: UObject) -> Kit:
     kit = Kit()
+    sp = _species(b)
+    kit.flies = sp.flies
+    kit.fixed = sp.fixed
     ai = _ai_def(b)
     if ai is None:
-        warn_once(f"noai:{b.Class.Name}", "读不到这台装载机的 AI 定义，找不到它的招式")
+        warn_once(f"noai:{b.Class.Name}", "读不到身体的 AI 定义，找不到它的招式")
         return kit
+    who = _balance_name(b)
+    mode = sp.mode
+    if mode is not None:
+        kit.alt = Kit()
+        kit.mode_name = mode[3]
+        kit.mode_key = sp.mode_key
+        kit.auto = sp.auto
+
+    def mode_move(a: UObject, smd: UObject, low: str) -> bool:
+        """切模式的动作（退出词先认：钻地的退出动画名里也含进入词）。"""
+        if mode is None:
+            return False
+        if _has(mode[1], low):
+            kit.mode_off = kit.mode_off or _add_variant(None, a, smd)
+        elif _has(mode[0], low):
+            kit.mode_on = kit.mode_on or _add_variant(None, a, smd)
+        else:
+            return False
+        return True
+
+    def skipped(name: str) -> bool:
+        low = name.lower()
+        # only 里同一个动画词可以写几条：平衡定义名含其中任何一条就用，一条都不含才跳过
+        blocked = False
+        for word in {w for w, _need in sp.only}:
+            if word in low and not any(need in who for w, need in sp.only if w == word):
+                blocked = True
+        if any(w in low for w in sp.skip) or blocked:
+            kit.unknown.append(f"{name}（不给玩家用）")
+            return True
+        return False
+
     for cls in ANIM_CLASSES:
         for a in _children(cls, ai):
             smd = getattr(a, "AttackAnim", None)
-            if smd is None:
+            if smd is None or skipped(str(smd.Name)):
                 continue
             low = str(smd.Name).lower()
-            if any(w in low for w in MELEE_WORDS):
-                key = _base_key(str(smd.Name))
-                move = next((m for m in kit.melee if _base_key(m.key) == key), None)
-                if move is None:
-                    kit.melee.append(_add_variant(None, a, smd))
-                else:
-                    _add_variant(move, a, smd)
-            elif "grenade" in low:
-                kit.grenade = _add_variant(kit.grenade, a, smd)
-            elif "eyeblastcrouched" in low:
-                kit.crouch = _add_variant(kit.crouch, a, smd)
-            elif "eyeblast" in low:
-                kit.eye = _add_variant(kit.eye, a, smd)
-            elif "armshot" in low:
-                kit.armshot = _add_variant(kit.armshot, a, smd)
-            elif "explode" in low:
-                kit.explode = _add_variant(kit.explode, a, smd)
-                kit.explode.suicide = True
-            else:
-                kit.unknown.append(str(smd.Name))
+            if mode_move(a, smd, low):
+                continue
+            dest = kit.alt if mode is not None and _has(mode[2], low) else kit
+            _place_anim(dest, _anim_role(sp, low, a), a, smd)
+    loops: dict[str, Move] = {}
     for a in _children("Action_AttackLoop", ai):
         loop = getattr(a, "LoopSMD", None)
-        if loop is None:
+        if loop is None or skipped(str(loop.Name)):
             continue
         m = _loop_move(a, loop)
         low = m.key.lower()
+        # 同一套循环动画的几个动作只差循环次数（蜘蛛蚁士兵的腹部射击 2～3 / 4～11 次）：留次数多的
+        same = loops.get(low)
+        if same is not None:
+            same.loops = max(same.loops, m.loops)
+            continue
+        loops[low] = m
+        role = next((r for w, r in sp.loops if w in low), None)
+        if role in ("ranged", "melee"):
+            (kit.ranged if role == "ranged" else kit.melee).append(m)
+            continue
+        if role == "grenade" and kit.grenade is None:
+            kit.grenade = m
+            continue
         if "armgun" in low:
             m.hold = True
-            kit.armgun = m
+            kit.armgun = kit.armgun or m
             continue
         if "flamethrower" in low:
             m.hold, m.max_time, m.cooldown = True, FLAME_MAX, COOLDOWN["flame"]
         elif "ion" in low:
             m.cooldown = COOLDOWN["ion"]
-        elif "backpod" in low:
-            m.cooldown = COOLDOWN["backpod"]
+        elif "eyelaser" in low:
+            m.cooldown = COOLDOWN["eyelaser"]
         else:
             m.cooldown = COOLDOWN["backpod"]
-        kit.skill = kit.skill or m
+        kit.skills.append(m)
     for a in _children("Action_ChargeTarget", ai):
         m = Move("charge", str(a.Name), a)
         m.cooldown = COOLDOWN["charge"]
-        kit.skill = kit.skill or m
+        kit.skills.append(m)
     for a in _children("Action_LeapAtTarget", ai):
-        kit.leap = kit.leap or Move("leap", str(a.Name), a)
-        kit.leap.suicide = True
+        launch = str(getattr(getattr(a, "LaunchAnimation", None), "Name", "")).lower()
+        m = Move("leap", str(a.Name), a)
+        m.run = "speed" in launch
+        kit.leaps.append(m)
+        if m.run:
+            kit.leap_run = kit.leap_run or m
+        else:
+            kit.leap = kit.leap or m
+    kit.leap = kit.leap or kit.leap_run
     for a in _children("Action_SetFlight", ai):
         anim = getattr(a, "Anim", None)
         low = str(getattr(anim, "Name", "")).lower()
-        kind = "takeoff" if "takeoff" in low else "land" if "land" in low else None
+        # 异变虫叫 FlightStart / FlightStop
+        # 血翼起降叫 GroundToFlight / FlightToGround，名字里没有 takeoff / land
+        kind = ("takeoff" if "takeoff" in low or "flightstart" in low or "groundtoflight" in low
+                else "land" if "land" in low or "flightstop" in low or "flighttoground" in low else None)
         if kind is None:
             kit.unknown.append(str(a.Name))
             continue
         m = Move(kind, str(anim.Name), a)
         m.start = WeakPointer(anim)
         setattr(kit, kind, getattr(kit, kind) or m)
-    for a in _children("Action_SwoopAttack", ai):
-        kit.swoop = kit.swoop or Move("swoop", str(a.Name), a)
+    swoops = _children("Action_SwoopAttack", ai)
+    for a in swoops:
+        ev = _event_name(a)
+        if any(e == ev and r == "ranged" and need in who for e, r, need in sp.swoops):
+            kit.ranged.append(Move("swoop", f"Swoop_{ev}", a))
+    first = None if sp.swoops or not swoops else swoops[0]
+    pick = next((a for a in swoops if sp.swoop and _event_name(a) == sp.swoop), first)
+    if pick is not None:
+        kit.swoop = Move("swoop", str(pick.Name), pick)
     for a in _children("Action_PlayCustomAnimation", ai):
-        # 自爆装载机引爆前的预热：举手示警、亮红光、报警声，并立起 Flag_SelfDestruct。断腿后换爬行版
         smd = getattr(a, "SpecialMove", None)
         low = str(getattr(smd, "Name", "")).lower()
+        if smd is not None and mode_move(a, smd, low):
+            for m in (kit.mode_on, kit.mode_off):
+                if m is not None and m.action() == a:
+                    m.attack_out = False
+            continue
+        # 自爆装载机引爆前的预热：举手示警、亮红光、报警声，并立起 Flag_SelfDestruct。断腿后换爬行版
         if smd is None or "selfdestruct" not in low:
             continue
         m = _add_variant(None, a, smd)
@@ -282,13 +507,35 @@ def _scan(b: UObject) -> Kit:
         else:
             kit.arm = kit.arm or m
     kit.arm = kit.arm or kit.arm_crawl
-    if kit.skill is None and _weapon(b) is None:
+    if mode is not None and kit.mode_on is None:
+        for word, on, off in sp.mode_anims:
+            if word and word not in who:
+                continue
+            smds = [_find_smd(path) for path in (on, off)]
+            if None in smds:
+                warn_once(f"modeanim:{on}", f"找不到{mode[3]}动画 {on} / {off}")
+                continue
+            kit.mode_on, kit.mode_off = (_add_variant(None, None, smd) for smd in smds)
+            break
+    if kit.explode is not None:
+        # 自爆装载机的飞扑落地就炸（落地动画里带自爆）
+        for m in kit.leaps:
+            m.suicide = True
+    armed = _weapon(b) is not None
+    if not kit.skills and not armed and sp is species.LOADER:
         # 没有枪的装载机（叉臂装载机）的"通用攻击"不是开枪，是它的招牌旋转
         for a in _children("Action_GenericAttack", ai):
             m = Move("spin", str(a.Name), a)
             m.cooldown = COOLDOWN["spin"]
-            kit.skill = m
+            kit.skills.append(m)
             break
+    _settle(kit, armed, sp)
+    if kit.alt is not None:
+        # 模式里可以一招都没有（钻在地里），但进得去还得出得来，除非是回不去的模式
+        if kit.mode_on is None or (kit.mode_off is None and mode is not None and mode[1]):
+            kit.alt = kit.mode_on = kit.mode_off = None
+        else:
+            _settle(kit.alt, False, sp)
     return kit
 
 
@@ -316,6 +563,8 @@ MOVE_NAMES = (
     ("stomp", "跺脚：半径 1024 全方位"),
     ("melee", "拳击"),
     ("armgun", "臂炮连射（按住）"),
+    ("eyelasersweep", "眼部激光横扫"),
+    ("eyelaser", "持续眼部激光"),
     ("flamethrower", "喷火（按住，最长 10 秒，必定点燃）"),
     ("loaderion", "离子放电"),
     ("backpod", "背包火箭齐射"),
@@ -325,15 +574,15 @@ MOVE_NAMES = (
 KIND_NAMES = {
     "charge": "举盾冲锋：冲向准星（最远约 2000），撞到敌人出拳（近战 ×3），撞墙会踉跄；冲锋中再按 F 提前收步",
     "spin": "叉臂旋转：贴身绞杀，旋转期间叉臂反弹子弹",
-    "leap": "飞扑：跳向准星，落地就自爆",
-    "swoop": "俯冲：从空中冲向准星并发火箭",
+    "leap": "飞扑：跳向准星",
+    "swoop": "俯冲：从空中冲向准星，按原版距离出招",
 }
 
 
 def _loader_code(b: UObject) -> str:
     from . import body as B
 
-    name = B.session.loader_path if B.session is not None else ""
+    name = B.session.enemy_path if B.session is not None else ""
     try:
         name += str(b.BalanceDefinitionState.BalanceDefinition.Name)
     except Exception:  # noqa: BLE001
@@ -342,13 +591,30 @@ def _loader_code(b: UObject) -> str:
     return next((code for code in LOADER_NAMES if f"LOADER{code}" in up), "")
 
 
-def move_name(move: Move | None) -> str:
+def _leap_range(a: UObject | None) -> tuple[float, float]:
+    """原版飞扑只扑这个距离内的目标：动作自己的 Range；没写最远的按 1024（只写了最近的，最远取最近的两倍）。"""
+    try:
+        near, far = float(a.Range.MinVal), float(a.Range.MaxVal)
+    except Exception:  # noqa: BLE001
+        return 0.0, LEAP_RANGE
+    return (near, far) if far > 0.0 else (near, max(LEAP_RANGE, near * 2.0))
+
+
+def move_name(move: Move | None, sp: species.Species | None = None) -> str:
     if move is None:
         return ""
-    if move.kind in KIND_NAMES:
+    low = move.key.lower()
+    own = next((t for word, t in (sp.moves if sp is not None else ()) if word in low), None)
+    if own is not None:
+        text = own
+    elif move.kind == "leap":
+        near, far = _leap_range(move.action())
+        text = "飞扑：跳向准星，落地就自爆" if move.suicide else f"飞扑：跳向准星（{near:.0f}～{far:.0f} 之间）"
+        if move.run and not move.suicide:
+            text += "，跑动中起跳"
+    elif move.kind in KIND_NAMES:
         text = KIND_NAMES[move.kind]
     else:
-        low = move.key.lower()
         text = next((t for word, t in MOVE_NAMES if word in low), move.key)
     if move.cooldown > 0.0:
         text += f"，冷却 {move.cooldown:.0f} 秒"
@@ -356,12 +622,15 @@ def move_name(move: Move | None) -> str:
 
 
 def help_text(b: UObject) -> tuple[str, str]:
-    """变身后按说明键弹出的内容：这台装载机是谁、每个键放什么招。"""
+    """变身后按说明键弹出的内容：身体是谁、每个键放什么招。"""
+    from . import body as B
     from .control import key_label
 
     kit = kit_for(b)
-    code = _loader_code(b)
-    title = LOADER_NAMES.get(code, "装载机") + " 的招式"
+    sp = _species(b)
+    code = _loader_code(b) if sp is species.LOADER else ""
+    shown = B.session.display if B.session is not None else sp.name
+    title = LOADER_NAMES.get(code, shown) + " 的招式"
     armed = _weapon(b) is not None
     lines: list[str] = []
 
@@ -369,36 +638,75 @@ def help_text(b: UObject) -> tuple[str, str]:
         if text:
             lines.append(f"{key}：{text}")
 
+    def name(m: Move | None) -> str:
+        return move_name(m, sp)
+
+    def names(moves: list[Move]) -> str:
+        out: list[str] = []
+        for m in moves:
+            n = name(m)
+            if n not in out:
+                out.append(n)
+        return "、".join(out)
+
     left = kit.left(armed)
     if armed:
-        row("左键", "用它自己的武器开火（按住连发）")
+        row("左键", "用它自己的武器开火（按住连发）" + (f"，{kit.mode_name}里不能开枪" if kit.alt is not None else ""))
     elif left is kit.explode and kit.arm is not None:
-        row("左键", f"第一次按 {move_name(kit.arm)}，之后照原版进入自杀冲刺；再按一次 {move_name(kit.explode)}")
+        row("左键", f"第一次按 {name(kit.arm)}，之后照原版进入自杀冲刺；再按一次 {name(kit.explode)}")
     else:
-        row("左键", move_name(left))
+        row("左键", name(left))
     g, f, c, v = key_label("grenade"), key_label("skill"), key_label("crouch"), key_label("melee")
-    row("右键", move_name(kit.right(armed)))
-    row(g, move_name(kit.grenade))
-    row(f, move_name(kit.skill))
-    if kit.takeoff is not None or kit.land is not None:
-        row(key_label("jump"), "起飞 / 降落（飞行中 WASD 照常移动）")
-    elif kit.leap is not None:
-        row(key_label("jump"), move_name(kit.leap))
-    row(c, move_name(kit.crouch))
+    jump = key_label("jump")
+    row("右键", name(kit.right(armed)))
+    row(g, name(kit.grenade))
+    toggle = kit.alt is not None and not kit.auto
+    toggle_text = f"{name(kit.mode_on)} / {name(kit.mode_off)}（来回切换）"
+    if toggle and kit.mode_key == "skill":
+        row(f, toggle_text)
+    elif kit.skills:
+        row(f, names(kit.skills) + ("（轮流放）" if len(kit.skills) > 1 else ""))
+    leaps = kit.leaps or ([kit.leap] if kit.leap is not None else [])
+    if kit.flies:
+        row(f"{jump} / {c}", "按住升高 / 降低（一直在飞，不能降落）")
+    elif toggle and kit.mode_key == "jump":
+        row(jump, toggle_text)
+    elif kit.takeoff is not None or kit.land is not None:
+        row(jump, "起飞 / 降落（飞行中 WASD 照常移动）")
+    elif leaps:
+        ranges = {_leap_range(m.action()) for m in leaps}
+        if len(ranges) > 1:
+            row(jump, names(sorted(leaps, key=lambda m: _leap_range(m.action()))) + "（按准星距离选）")
+        else:
+            row(jump, names(leaps))
+    if not kit.flies:
+        row(c, name(kit.crouch))
     if kit.melee:
-        names = []
-        for m in kit.melee:
-            n = move_name(m)
-            if n not in names:
-                names.append(n)
-        row(v, "、".join(names) + ("（左右轮流）" if len(kit.melee) > 1 else ""))
+        row(v, names(kit.melee) + ("（轮流）" if len(kit.melee) > 1 else ""))
     if kit.swoop is not None:
-        row(f"{v}（飞行中）", move_name(kit.swoop))
-    absent = [k for k, m in (("右键", kit.right(armed)), (g, kit.grenade), (f, kit.skill), (c, kit.crouch)) if m is None]
-    if not kit.melee:
-        absent.append(v)
-    if absent:
-        lines.append(f"这台装载机原生没有的招：{'、'.join(absent)}")
+        row(v if kit.flies else f"{v}（飞行中）", name(kit.swoop))
+    if kit.alt is not None:
+        alt = kit.alt
+        if kit.auto:
+            lines.append(f"原版条件：{name(kit.mode_on)}（自动，不由玩家放），之后一直是{kit.mode_name}")
+        lines.append(f"{kit.mode_name}里：")
+        if _empty(alt):
+            lines.append("  不能出招")
+        else:
+            row(f"  {g}", name(alt.grenade))
+            row("  左键", name(alt.left(False)) or "不能开枪")
+            row("  右键", name(alt.right(False)))
+            row(f"  {f}", names(alt.skills))
+            row(f"  {v}", names(alt.melee or kit.melee))
+    if kit.fixed:
+        lines.append("移动：" + (f"在地面上不能走，只能转身；{kit.mode_name}后才能移动" if kit.alt is not None else "不能走，只能转身"))
+    if sp.sprint and not kit.flies:
+        from .control import ai_sprint_stance
+
+        if ai_sprint_stance(b) is not None:
+            row(key_label("sprint"), "移动中按住：换成原版追人时的冲刺姿态（冲刺动画，速度照原版系数）")
+    if sp.summons:
+        lines.append("召唤出来的东西和你一个阵营（原版里它们和召唤者一伙）")
     return title, "\n".join(lines)
 
 
@@ -420,8 +728,14 @@ _attached_until = 0.0
 _cool: dict[str, float] = {}
 _held: dict[str, bool] = {}
 _melee_next = 0
+_skill_next = 0
 _flying = False
 _landing = False
+_hover = HOVER
+_mode = False
+_auto_next = 0.0
+_cloak_next = 0.0
+_cloaked: bool | None = None
 _armed = False
 _suicide_until = 0.0
 _aim: tuple[float, float, float] = (0.0, 0.0, 0.0)
@@ -440,24 +754,28 @@ _unplayable: set[str] = set()
 
 
 def kit_for(b: UObject) -> Kit:
-    global _kit, _melee_next
+    global _kit, _melee_next, _skill_next
     if _kit is None or _kit_for() != b:
         _kit = _scan(b)
         _kit_for.replace(b)
-        _melee_next = 0
+        _melee_next = _skill_next = 0
         log(f"{b.Class.Name} 的招式：{_kit.describe(_weapon(b) is not None)}")
+        if _kit.fixed:
+            log(f"地面上不能走的身体：原生地面速度 {getattr(b, 'GroundSpeed', None)}（钻在地里按它移动）")
     return _kit
 
 
 def reset() -> None:
     global _kit, _run, _run_move, _rooted, _steer, _attached, _attached_until, _flying, _landing
-    global _suicide_until, _frozen, _armed
+    global _suicide_until, _frozen, _armed, _mode, _hover, _auto_next, _cloak_next, _cloaked
     _kit = None
+    _cloaked = None
     _kit_for.replace(None)
     _run = None
     _run_move = None
-    _rooted = _steer = _attached = _flying = _landing = _frozen = _armed = False
-    _attached_until = _suicide_until = 0.0
+    _rooted = _steer = _attached = _flying = _landing = _frozen = _armed = _mode = False
+    _hover = HOVER
+    _attached_until = _suicide_until = _auto_next = _cloak_next = 0.0
     _cool.clear()
     _held.clear()
     _target.replace(None)
@@ -479,6 +797,11 @@ def steering() -> bool:
     return _run is not None and _steer
 
 
+def leaping() -> bool:
+    """正在飞扑。这段时间物理和朝向都交给飞扑，别改回行走，也别每帧掰身体。"""
+    return _run_move is not None and _run_move.kind == "leap"
+
+
 def flying() -> bool:
     return _flying
 
@@ -487,7 +810,29 @@ def hover_height() -> float | None:
     """飞行中离地要保持的高度；正在降落时是 0；不在飞时是 None。"""
     if not _flying:
         return None
-    return 0.0 if _landing else HOVER
+    return 0.0 if _landing else _hover
+
+
+def in_mode() -> bool:
+    """在第二种模式里（掠夺者冲锋、火蜘蛛蚁钻地、巨人狂暴）：身体处在模式自己的姿态，不能开枪。"""
+    return _mode
+
+
+def gun_allowed() -> bool:
+    return not _mode
+
+
+def held_in_place() -> bool:
+    """在地面上不能走的身体（打谷兽、触手）：没钻进地里时只能转身。"""
+    return _kit is not None and _kit.fixed and not _mode
+
+
+def _active(kit: Kit) -> Kit:
+    return kit.alt if _mode and kit.alt is not None else kit
+
+
+def _empty(kit: Kit) -> bool:
+    return not (kit.melee or kit.ranged or kit.grenade or kit.skills or kit.crouch)
 
 
 def suicide_pending() -> bool:
@@ -542,7 +887,7 @@ def _ensure_ai(b: UObject) -> None:
     _ai_ready.replace(b)
     k, bpd = _kernel(), _bpd(b)
     if k is None or bpd is None:
-        warn_once("noaibpd", "这台装载机没有 AI 行为定义，招式的 AI 事件不会触发")
+        warn_once("noaibpd", "身体没有 AI 行为定义，招式的 AI 事件不会触发")
         return
     try:
         on = bool(k.IsBehaviorSequenceEnabled(ConsumerHandle=b.ConsumerHandle, ProviderDefinition=bpd, BehaviorSequenceName="AI"))
@@ -754,18 +1099,18 @@ def _playing(b: UObject, smd: UObject | None = None) -> bool:
         return False
 
 
-def _via_play(b: UObject, smd: UObject) -> float:
+def _via_play(b: UObject, smd: UObject, duration: float = 0.0) -> float:
     smc = _smc(b)
     try:
-        return _number(smc.Play(smd))
+        return _number(smc.Play(smd, Duration=duration) if duration > 0.0 else smc.Play(smd))
     except TypeError:
-        return _number(smc.Play(smd, None, None, "None", 0.0, 1.0))
+        return _number(smc.Play(smd, None, None, "None", duration, 1.0))
 
 
-def _via_server(b: UObject, smd: UObject) -> float:
+def _via_server(b: UObject, smd: UObject, duration: float = 0.0) -> float:
     return _number(
         b.ServerSpecialMove_Play(
-            NewSMD=smd, Data=None, CallbackObject=None, CallbackName="None", Duration=0.0, PlayRateScale=1.0
+            NewSMD=smd, Data=None, CallbackObject=None, CallbackName="None", Duration=duration, PlayRateScale=1.0
         )
     )
 
@@ -773,8 +1118,9 @@ def _via_server(b: UObject, smd: UObject) -> float:
 _METHODS = (("Play", _via_play), ("ServerSpecialMove_Play", _via_server))
 
 
-def _play(b: UObject, smd: UObject | None) -> float | None:
+def _play(b: UObject, smd: UObject | None, hold: float = 0.0) -> float | None:
     """播放一个动作。返回 Play 报的时长（常常是 0），没放出来返回 None。
+    hold 大于 0 时照原版作为持续时间传给 Play（飞扑的空中姿势要撑满滞空）。
     哪种调用方式放得出来事先不知道：依次试，试成了就记住。"""
     global _method
     if smd is None:
@@ -789,7 +1135,7 @@ def _play(b: UObject, smd: UObject | None) -> float | None:
     order = [m for m in _METHODS if m[0] == _method] + [m for m in _METHODS if m[0] != _method]
     for label, fn in order:
         try:
-            duration = fn(b, smd)
+            duration = fn(b, smd, hold)
         except Exception as e:  # noqa: BLE001
             warn_once(f"play:{label}:{name}", f"{label} 放 {name} 出错: {e!r}")
             continue
@@ -932,6 +1278,68 @@ def _wall_ahead(b: UObject) -> bool:
     except Exception:  # noqa: BLE001
         return False
     return hit
+
+
+def _watch_cloak(b: UObject) -> None:
+    """隐身是身体自己做的（潜猎者按护盾、钻地动作里的 SpecialMove_Cloak），只记下变化，方便对照原版。"""
+    global _cloaked
+    try:
+        now = bool(b.bCloaked)
+    except Exception:  # noqa: BLE001
+        return
+    if now != _cloaked:
+        if _cloaked is not None or now:
+            log(f"身体{'隐身' if now else '现身'}")
+        _cloaked = now
+
+
+def _region_list(b: UObject) -> list[UObject]:
+    try:
+        res = b.GetHitRegions()
+    except Exception as e:  # noqa: BLE001
+        warn_once("regions", f"读不到身体的受击部位: {e!r}")
+        return []
+    out: list[UObject] = []
+    for item in res if isinstance(res, tuple) else (res,):
+        if hasattr(item, "Name"):
+            out.append(item)
+            continue
+        try:
+            out.extend(x for x in item if hasattr(x, "Name"))
+        except TypeError:
+            pass
+    return out
+
+
+def _region_health(b: UObject, region: UObject) -> tuple[float, float] | None:
+    try:
+        res = b.GetHitRegionHealthValues(region)
+    except Exception as e:  # noqa: BLE001
+        warn_once("regionhp", f"读不到受击部位血量: {e!r}")
+        return None
+    nums = [float(x) for x in (res if isinstance(res, tuple) else (res,)) if isinstance(x, float)]
+    return (nums[-2], nums[-1]) if len(nums) >= 2 else None
+
+
+def _region_gone(b: UObject, word: str) -> bool:
+    """名字含 word 的受击部位（巨人的头盔）血量归零了。"""
+    found = False
+    for r in _region_list(b):
+        name = str(getattr(r, "Name", ""))
+        hp = _region_health(b, r)
+        key = f"region:{name}"
+        if key not in _said:
+            _said.add(key)
+            log(f"受击部位 {name} 血量={hp}")
+        if word not in name.lower():
+            continue
+        found = True
+        if hp is not None and hp[1] > 0.0 and hp[0] <= 0.0:
+            log(f"受击部位 {name} 被打掉了")
+            return True
+    if not found:
+        warn_once(f"noregion:{word}", f"身体没有名字含 {word} 的受击部位，不会自动变身")
+    return False
 
 
 # --- 各类招式（生成器：每帧走一步）------------------------------------------------------------------
@@ -1099,19 +1507,21 @@ def _g_charge(b: UObject, move: Move, moving: bool):
         _event(b, ev, OUT_STOP)
 
 
-def _leap_target(b: UObject) -> UObject | None:
+def _leap_target(b: UObject, a: UObject) -> UObject | None:
+    """飞扑的落点：准星对着射程内的敌人就扑它，不然扑向准星点，距离夹在原版飞扑射程内。"""
+    near, far = _leap_range(a)
     actor = _aim_actor()
     bx, by, bz = v3(b.Location)
     if _hostile(b, actor):
         x, y, _ = v3(actor.Location)
-        if math.hypot(x - bx, y - by) <= LEAP_RANGE * 1.5:
+        if math.hypot(x - bx, y - by) <= far * 1.5:
             return actor
     dx, dy = _aim[0] - bx, _aim[1] - by
     d = math.hypot(dx, dy)
     if d < 1.0:
         fx, fy, _ = forward(b.Rotation)
         dx, dy, d = fx, fy, 1.0
-    reach = min(d, LEAP_RANGE)
+    reach = max(near, min(d, far))
     tx, ty = bx + dx / d * reach, by + dy / d * reach
     tz = bz
     try:
@@ -1123,13 +1533,36 @@ def _leap_target(b: UObject) -> UObject | None:
     return _dummy_at(b, (tx, ty, tz))
 
 
+def _aim_distance(b: UObject) -> float:
+    bx, by, _ = v3(b.Location)
+    actor = _aim_actor()
+    x, y = v3(actor.Location)[:2] if _hostile(b, actor) else _aim[:2]
+    return math.hypot(x - bx, y - by)
+
+
+def _pick_leap(b: UObject, kit: Kit, moving: bool) -> Move | None:
+    """按准星距离选原版会用的那种飞扑：距离落在谁的射程里用谁，都不在就用射程最近的；同样合适的，移动中用跑动版。"""
+    leaps = kit.leaps or ([kit.leap] if kit.leap is not None else [])
+    if not leaps:
+        return None
+    d = _aim_distance(b)
+
+    def gap(m: Move) -> float:
+        near, far = _leap_range(m.action())
+        return max(0.0, near - d, d - far)
+
+    best = min(gap(m) for m in leaps)
+    pool = [m for m in leaps if gap(m) == best]
+    return next((m for m in pool if m.run == moving), pool[0])
+
+
 def _g_leap(b: UObject, move: Move, moving: bool):
     global _rooted, _steer, _frozen
     a = move.action()
     if a is None:
         return
     _rooted = _steer = True
-    target = _leap_target(b)
+    target = _leap_target(b, a)
     if target is None:
         warn("飞扑找不到落点")
         return
@@ -1147,18 +1580,48 @@ def _g_leap(b: UObject, move: Move, moving: bool):
             warn(f"飞扑起跳失败: {e!r}")
             return
         log(f"飞扑起跳，预计 {t:.2f} 秒落地")
-        _play(b, getattr(a, "InAirAttackIdleAnimation", None))
-        t0, air = _now, False
-        while _now - t0 < LEAP_MAX:
-            yield
+        # 原版空中只播没有根运动的姿势，弧线完全交给 StartLeapAtActor。
+        # 每帧把根运动关掉、或把落点再放一次，都会和这段弧线对抢，于是全程抽搐。这里什么都不写。
+        t0 = _now
+        limit = min(LEAP_MAX, max(t, 0.35) + 0.5)
+        state = {"air": False, "down": 0}
+
+        def landed() -> bool:
             if int(b.Physics) == PHYS_FALLING:
-                air = True
-            elif air or _now - t0 > max(t, 0.3) + 0.5:
-                break
+                state["air"], state["down"] = True, 0
+                return False
+            if not state["air"]:
+                return False
+            state["down"] += 1
+            return state["down"] >= 3 and (_height(b) <= 140.0 or _now - t0 > 0.3)
+
+        # 原版（Action_LeapAtTarget.PlayIdle）把滞空时间作为持续时间传给空中姿势，空中姿势撑到落地；
+        # 它放完、或提前落地（Landed 事件停掉它）才接落地动画。落地动画一开始就打范围伤害、炸起积雪，
+        # 早放会在半空炸；空中姿势放完却不接，动画树又会按飞扑速度放跑步，腿快放成抽搐。
+        idle = getattr(a, "InAirAttackIdleAnimation", None)
+        replays = 0
+        if _play(b, idle, t) is not None:
+            while not landed():
+                el = _now - t0
+                if el >= limit or el >= t + 0.2:
+                    break
+                if el >= MIN_PLAY and not _playing(b, idle):
+                    if el >= t - 0.15 or replays >= 3:
+                        break
+                    replays += 1
+                    log(f"空中姿势在起跳后 {el:.2f} 秒就停了（预计 {t:.2f} 秒落地），续放")
+                    _play(b, idle, t - el)
+                yield
         land = getattr(a, "LandAnimation", None)
+        log(f"飞扑接落地动画：起跳后 {_now - t0:.2f} 秒，离地 {_height(b):.0f}，"
+            f"{'还在空中' if int(b.Physics) == PHYS_FALLING else '已落地'}")
         if _play(b, land) is not None:
             yield from _wait(b, land)
+        while _now - t0 < limit and int(b.Physics) == PHYS_FALLING:
+            yield
+        log(f"飞扑结束：起跳后 {_now - t0:.2f} 秒，{'还在空中' if int(b.Physics) == PHYS_FALLING else '已落地'}")
     finally:
+        _rooted = _steer = False
         _event(b, ev, OUT_STOP)
 
 
@@ -1213,15 +1676,43 @@ def _g_land(b: UObject, move: Move, moving: bool):
         _event(b, ev, OUT_STOP)
 
 
+def _swoop_plan(a: UObject | None) -> tuple[int, list[float], float]:
+    """俯冲的转向输出编号、各次出招的触发距离（第 i 个触发 Attack 之后第 i 个输出）、收尾距离。
+    动作自己写了 BehaviorOutputs 的（拉克有 Attack2），转向的编号跟着变。"""
+    if a is None:
+        return SWOOP_TURN, [], 0.0
+    try:
+        names = [str(n) for n in a.BehaviorOutputs]
+    except Exception:  # noqa: BLE001
+        names = []
+    turn = names.index("Turn") if "Turn" in names else SWOOP_TURN
+    dists: list[float] = []
+    for entry in getattr(a, "SwoopAttackDistances", None) or ():
+        try:
+            dists.append(float(entry.Distance))
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        close = float(a.SwoopCloseDistance)
+    except Exception:  # noqa: BLE001
+        close = 0.0
+    return turn, dists, close
+
+
 def _g_swoop(b: UObject, move: Move, moving: bool):
+    """原生俯冲：开始 → 转向（切俯冲姿势）→ 冲向目标，离目标进入第几个出招距离就触发第几个出招输出 → 拉起 → 结束。"""
     global _steer
     ev = move.event
+    turn, dists, close = _swoop_plan(move.action())
+    fired = [False] * len(dists)
     target = _target()
     tx, ty, tz = v3(target.Location) if target is not None else _aim
     _steer = True
     _event(b, ev, OUT_START)
     try:
-        _event(b, ev, OUT_ATTACK)
+        _event(b, ev, turn)
+        if not dists:
+            _event(b, ev, OUT_ATTACK)
         try:
             speed = float(b.AirSpeed) * 2.5
         except Exception:  # noqa: BLE001
@@ -1230,14 +1721,18 @@ def _g_swoop(b: UObject, move: Move, moving: bool):
         while _now - t0 < SWOOP_DIVE:
             yield
             x, y, z = v3(b.Location)
+            reach = math.sqrt((tx - x) ** 2 + (ty - y) ** 2 + (tz - z) ** 2)
+            for i, dist in enumerate(dists):
+                if not fired[i] and reach <= dist:
+                    fired[i] = True
+                    _event(b, ev, OUT_ATTACK + i)
             gz = z - _height(b)
             dz_goal = max(tz, gz) + 150.0
             dx, dy, dz = tx - x, ty - y, dz_goal - z
             d = math.sqrt(dx * dx + dy * dy + dz * dz)
-            if d < 300.0:
+            if d < max(300.0, close):
                 break
             b.Velocity = vec(dx / d * speed, dy / d * speed, dz / d * speed)
-        _event(b, ev, SWOOP_TURN)
         _steer = False
         t1 = _now
         while _now - t1 < SWOOP_CLIMB:
@@ -1271,13 +1766,28 @@ _RUNNERS = {
 
 # --- 出招 ---------------------------------------------------------------------------------------------
 def _begin(b: UObject, move: Move, role: str, moving: bool) -> None:
-    global _run, _run_move, _run_role, _cancel, _rooted, _steer, _suicide_until
+    global _run, _run_move, _run_role, _cancel, _rooted, _steer, _suicide_until, _mode
     _rooted = _steer = _cancel = False
     _attach(b)
     _ensure_ai(b)
     _track_target(b)
     if move.suicide:
         _suicide_until = _now + SUICIDE_WINDOW
+    kit = _kit
+    if kit is not None and kit.alt is not None and move in (kit.mode_on, kit.mode_off):
+        # 切模式的姿态在动作的开始输出里就换了，模式跟着它一起切
+        from .control import key_label
+
+        _mode = move is kit.mode_on
+        if not _mode:
+            tell(f"离开{kit.mode_name}")
+        elif kit.mode_off is None:
+            tell(f"进入{kit.mode_name}")
+        else:
+            tell(f"进入{kit.mode_name}，再按 {key_label(kit.mode_key)} 回来")
+    spec = _summon(move)
+    if spec is not None:
+        summons.expect(b, spec[1])
     _run = _RUNNERS[move.kind](b, move, moving)
     _run_move, _run_role = move, role
     target = _target()
@@ -1308,6 +1818,7 @@ def _finish(done: bool = True) -> None:
     _run_move = None
     _rooted = _steer = _frozen = False
     _attached_until = _now + ATTACH_GRACE
+    summons.settle()
     if move is not None and move.cooldown > 0.0:
         _cool[move.key] = _now + move.cooldown
     kit = _kit
@@ -1332,9 +1843,13 @@ def _arm_or_explode(b: UObject, kit: Kit, move: Move, pressed: set[str]) -> Move
     return move if "fire" in pressed else None
 
 
+def _cool_left(move: Move) -> float:
+    return _cool.get(move.key, 0.0) - _now
+
+
 def _ready(move: Move) -> bool:
     global _cool_said_at
-    left = _cool.get(move.key, 0.0) - _now
+    left = _cool_left(move)
     if left <= 0.0:
         return True
     if _now - _cool_said_at > 1.0:
@@ -1343,63 +1858,89 @@ def _ready(move: Move) -> bool:
     return False
 
 
-def _missing(role: str, text: str) -> None:
-    key = f"missing:{role}:{_kit_for()}"
-    if key not in _said:
-        _said.add(key)
-        tell(text)
+def _summon(move: Move) -> tuple[str, str, int] | None:
+    """这一招召唤什么：(动画词, 召唤物平衡词, 同时最多几个)。"""
+    b = _body()
+    if b is None:
+        return None
+    low = move.key.lower()
+    return next((s for s in _species(b).summons if s[0] in low), None)
 
 
-def _choose(b: UObject, kit: Kit, held: dict[str, bool], pressed: set[str], has_weapon: bool) -> tuple[Move, str] | None:
+def _blocked(move: Move) -> str:
+    """召唤物到了原版的上限就不能再放，返回原因。"""
+    spec = _summon(move)
+    if spec is None or spec[2] <= 0 or summons.count(spec[1]) < spec[2]:
+        return ""
+    return f"原版同时只有 {spec[2]} 个，等它被打掉再放"
+
+
+def _next_skill(kit: Kit) -> Move | None:
+    """F 有多个大招时轮流放；轮到的还在冷却或召唤物满了，就放下一个能放的。"""
+    global _skill_next, _cool_said_at
+    n = len(kit.skills)
+    for i in range(n):
+        idx = (_skill_next + i) % n
+        m = kit.skills[idx]
+        if _cool_left(m) <= 0.0 and not _blocked(m):
+            _skill_next = idx + 1
+            return m
+    free = [m for m in kit.skills if not _blocked(m)]
+    if free:
+        _ready(min(free, key=_cool_left))
+    elif _now - _cool_said_at > 1.0:
+        _cool_said_at = _now
+        tell(_blocked(kit.skills[0]))
+    return None
+
+
+def _choose(b: UObject, base: Kit, held: dict[str, bool], pressed: set[str], has_weapon: bool,
+            moving: bool = False) -> tuple[Move, str] | None:
     global _melee_next
-    if "jump" in pressed:
-        move = (kit.land if _flying else kit.takeoff) or kit.leap
+    kit = _active(base)
+    for role in ("jump", "skill"):
+        if role in pressed and base.alt is not None and not base.auto and base.mode_key == role:
+            return (base.mode_off if _mode else base.mode_on), role
+    if kit is not base and _empty(kit):
+        return None
+    if "jump" in pressed and not base.flies:
+        move = (kit.land if _flying else kit.takeoff) or _pick_leap(b, kit, moving)
         if move is not None:
             return move, "jump"
-        _missing("jump", "这台装载机原生没有跳跃类动作，空格不做")
-    if "skill" in pressed:
-        if kit.skill is None:
-            _missing("skill", "这台装载机没有专属大招，F 不做")
-        elif _ready(kit.skill):
-            return kit.skill, "skill"
+    if "skill" in pressed and kit.skills:
+        move = _next_skill(kit)
+        if move is not None:
+            return move, "skill"
     if "melee" in pressed:
+        # 模式里没有自己的近战（掠夺者小兵没有冲锋近战），用平常那套
+        melee = kit.melee or base.melee
         if _flying:
-            if kit.swoop is not None:
-                return kit.swoop, "melee"
-        elif kit.melee:
-            move = kit.melee[_melee_next % len(kit.melee)]
+            if base.swoop is not None:
+                return base.swoop, "melee"
+        elif melee:
+            move = melee[_melee_next % len(melee)]
             _melee_next += 1
             return move, "melee"
-        else:
-            _missing("melee", "这台装载机没有近战，V 不做")
-    if "grenade" in pressed:
-        if kit.grenade is not None:
-            return kit.grenade, "grenade"
-        _missing("grenade", "这台装载机没有扔手雷的动作")
-    if "crouch" in pressed:
-        if kit.crouch is not None:
-            return kit.crouch, "crouch"
-        _missing("crouch", "这台装载机原生没有蹲姿，C 不做")
+    if "grenade" in pressed and kit.grenade is not None:
+        return kit.grenade, "grenade"
+    if "crouch" in pressed and not base.flies and kit.crouch is not None:
+        return kit.crouch, "crouch"
     if held.get("alt"):
         move = kit.right(has_weapon)
         if move is not None:
             return move, "alt"
-        if "alt" in pressed:
-            _missing("alt", "这台装载机没有第二种远程攻击，右键不做")
     if held.get("fire") and not has_weapon:
         move = kit.left(False)
         if move is not None:
             move = _arm_or_explode(b, kit, move, pressed)
             return (move, "fire") if move is not None else None
-        if "fire" in pressed:
-            _missing("fire", "这台装载机没有远程攻击，用 V 近战")
     return None
 
 
 def update(b: UObject, clock: float, keys: dict[str, tuple[bool, bool]], moving: bool, has_weapon: bool,
            aim_point: tuple[float, float, float], aim_actor: UObject | None) -> None:
     """每帧：正在出的招往下走一步；没在出招就按按键决定出哪一招。keys：按键用途 → (按住, 刚按下)。"""
-    global _now, _dt, _aim, _cancel
+    global _now, _dt, _aim, _cancel, _hover, _auto_next, _cloak_next
     _dt = max(0.0, clock - _now)
     _now = clock
     _body.replace(b)
@@ -1409,6 +1950,11 @@ def update(b: UObject, clock: float, keys: dict[str, tuple[bool, bool]], moving:
     _held.update({k: v[0] for k, v in keys.items()})
     pressed = {k for k, v in keys.items() if v[1]}
     kit = kit_for(b)
+    if kit.flies:
+        if not _flying:
+            _set_flying(b, True)
+        climb = (1.0 if _held.get("jump") else 0.0) - (1.0 if _held.get("crouch") else 0.0)
+        _hover = max(HOVER_MIN, min(HOVER_MAX, _hover + climb * HOVER_RATE * _dt))
     if _run is not None or _now < _attached_until:
         _track_target(b)
     if _run is not None:
@@ -1416,7 +1962,14 @@ def update(b: UObject, clock: float, keys: dict[str, tuple[bool, bool]], moving:
             _cancel = True
         _step()
         return
-    choice = _choose(b, kit, _held, pressed, has_weapon)
+    if _now >= _cloak_next:
+        _cloak_next = _now + CLOAK_POLL
+        _watch_cloak(b)
+    choice = _choose(b, kit, _held, pressed, has_weapon, moving)
+    if kit.auto and kit.mode_on is not None and not _mode and _now >= _auto_next:
+        _auto_next = _now + AUTO_POLL
+        if _region_gone(b, kit.auto):
+            choice = (kit.mode_on, "auto")
     if choice is not None:
         _begin(b, choice[0], choice[1], moving)
     elif _attached and _now >= _attached_until:

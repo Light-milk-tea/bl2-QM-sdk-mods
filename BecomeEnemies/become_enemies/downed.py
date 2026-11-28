@@ -76,7 +76,7 @@ def on_body_died(s, b: UObject, args) -> None:
     if pawn is None:
         return
     if _go_down(pawn, args):
-        tell("装载机被打倒了：为生存而战，杀一个敌人就能站起来")
+        tell(f"{s.display}被打倒了：为生存而战，杀一个敌人就能站起来")
     else:
         warn("没能让玩家进入为生存而战，直接回满身体")
         s.downed = False
@@ -159,7 +159,7 @@ def _respawning(pc: UObject, pawn: UObject) -> str:
 
 def _kill_player(pc: UObject, pawn: UObject, s) -> None:
     """自爆后玩家直接死，和掉出地图一样不进为生存而战。死之前恢复玩家本体的碰撞和物理，
-    让死亡和重生站复活都照原版走；本体仍藏着，屏幕上只有装载机自己的死亡。"""
+    让死亡和重生站复活都照原版走；本体仍藏着，屏幕上只有身体自己的死亡。"""
     from . import body
 
     s.killing = True
@@ -172,7 +172,7 @@ def _kill_player(pc: UObject, pawn: UObject, s) -> None:
 
 
 def _kill_body(s) -> None:
-    """为生存而战倒计时结束：装载机身体照原生流程死掉（倒下或爆炸），不然它会一直站在原地等复活。
+    """为生存而战倒计时结束：身体照原生流程死掉（倒下或爆炸），不然它会一直站在原地等复活。
     死亡钩子看到 s.dead 会放行，掉落钩子拦掉战利品。"""
     from . import control
 
@@ -206,9 +206,30 @@ def _make_sure_dead(pc: UObject, pawn: UObject) -> None:
     log(f"玩家还没死，补一刀：{_death_state(pc, pawn)}")
 
 
-def _from_body(s, instigator: UObject | None, causer: UObject | None) -> bool:
-    mind, b = s.mind(), s.body()
+def _is_player(obj: UObject | None, player: UObject | None) -> bool:
+    """伤害记在藏起来的玩家或他的控制器上，也是这次变身打出去的。"""
+    if obj is None or player is None:
+        return False
+    if obj == player:
+        return True
+    try:
+        if obj.Pawn == player:
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if player.Controller is not None and obj == player.Controller:
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
+def from_body(s, instigator: UObject | None, causer: UObject | None) -> bool:
+    mind, b, player = s.mind(), s.body(), s.player()
     if instigator is not None and mind is not None and instigator == mind:
+        return True
+    if _is_player(instigator, player) or _is_player(causer, player):
         return True
     if b is None or causer is None:
         return False
@@ -216,10 +237,11 @@ def _from_body(s, instigator: UObject | None, causer: UObject | None) -> bool:
         return True
     for name in ("Instigator", "Owner"):
         try:
-            if getattr(causer, name) == b:
-                return True
+            who = getattr(causer, name)
         except Exception:  # noqa: BLE001
-            pass
+            continue
+        if who == b or _is_player(who, player):
+            return True
     return False
 
 
@@ -228,7 +250,7 @@ def note_hit(s, victim: UObject, args) -> None:
     if not s.downed:
         return
     try:
-        if _from_body(s, args.InstigatedBy, args.DamageCauser):
+        if from_body(s, args.InstigatedBy, args.DamageCauser):
             _hits[victim._path_name()] = time.monotonic()
     except Exception:  # noqa: BLE001
         pass
@@ -241,7 +263,7 @@ def log_body_hit(s, victim: UObject, args) -> None:
     if now - _hit_log_at < HIT_LOG_EVERY:
         return
     try:
-        if not _from_body(s, args.InstigatedBy, args.DamageCauser):
+        if not from_body(s, args.InstigatedBy, args.DamageCauser):
             return
         _hit_log_at = now
         causer = args.DamageCauser
@@ -319,7 +341,7 @@ def tick(pc: UObject, pawn: UObject, s) -> bool:
             return True
         if body.in_holding(pc) or not body.settled(pawn):
             return True
-        log("重生站复活，重新生成装载机")
+        log("重生站复活，重新生成身体")
         body.respawn_body(pc, pawn)
         return True
     if s.downed and bled_out(pawn):
@@ -340,7 +362,7 @@ def tick(pc: UObject, pawn: UObject, s) -> bool:
     if s.downed and not injured(pawn):
         s.downed = False
         refill(s.body())
-        tell("站起来了，装载机回满")
+        tell(f"站起来了，{s.display}回满")
     elif not s.downed and injured(pawn):
         s.downed = True
     return False
